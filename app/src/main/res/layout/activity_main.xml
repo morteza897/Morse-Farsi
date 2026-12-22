@@ -210,6 +210,17 @@
                 android:text="کپی متن ترجمه‌شده"
                 android:contentDescription="کپی کردن متن انگلیسی ترجمه‌شده در کلیپ‌بورد" />
 
+            <Button
+                android:id="@+id/retranslateButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_sm"
+                android:background="@drawable/bg_input_field"
+                android:text="ترجمه مجدد متن فارسی"
+                android:textColor="@color/mf_text_secondary"
+                android:contentDescription="ارسال دوباره متن فارسی ورودی برای دریافت ترجمه انگلیسی جدید" />
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
