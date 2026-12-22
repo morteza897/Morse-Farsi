@@ -143,6 +143,11 @@ class MainActivity : Activity() {
         .filter { it.isNotEmpty() }.joinToString(" ")
 
     private fun sendWithFlash() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 41)
+            Toast.makeText(this, "برای استفاده از فلش، مجوز دوربین را تأیید کنید و دوباره بزنید.", Toast.LENGTH_LONG).show()
+            return
+        }
         if (currentMorse.isBlank()) {
             Toast.makeText(this, "ابتدا متن را به مورس تبدیل کنید", Toast.LENGTH_SHORT).show(); return
         }
