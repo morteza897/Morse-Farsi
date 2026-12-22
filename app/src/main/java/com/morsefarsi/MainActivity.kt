@@ -137,6 +137,14 @@ class MainActivity : Activity() {
 
     private fun translateAndEncode() {
         val source = input.text.toString().trim()
+        if (!hasUsableInternetConnection()) {
+            translated.text = "اتصال اینترنت برقرار نیست. اینترنت یا شبکه دستگاه را بررسی کنید و دوباره تلاش کنید."
+            morseOutput.text = "پس از برقراری اینترنت، ترجمه و کد مورس ساخته می‌شود."
+            currentMorse = ""
+            updateHomeStatus("بدون اتصال اینترنت", R.color.mf_error)
+            Toast.makeText(this, "اتصال اینترنت در دسترس نیست", Toast.LENGTH_LONG).show()
+            return
+        }
         if (source.isEmpty()) {
             translated.text = "برای شروع، متن فارسی وارد کنید."
             updateHomeStatus("متن لازم است", R.color.mf_error)
@@ -169,6 +177,8 @@ class MainActivity : Activity() {
                     val message = when (e) {
                         is java.net.SocketTimeoutException -> "زمان پاسخ‌گویی سرویس تمام شد. دوباره تلاش کنید."
                         is java.net.UnknownHostException -> "اینترنت در دسترس نیست یا سرور پیدا نشد."
+                        is java.net.ConnectException -> "اتصال به سرویس ترجمه برقرار نشد. شبکه را بررسی کنید."
+                        is java.net.SocketException -> "ارتباط اینترنت هنگام ترجمه قطع شد. دوباره تلاش کنید."
                         is java.io.IOException -> "سرویس ترجمه پاسخ معتبر نداد. کمی بعد دوباره تلاش کنید."
                         else -> "هنگام پردازش ترجمه خطایی رخ داد. دوباره تلاش کنید."
                     }
@@ -181,6 +191,16 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    // Checks network availability and Android's validated internet capability.
+    private fun hasUsableInternetConnection(): Boolean {
+        val connectivityManager =
+            getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val network = connectivityManager.activeNetwork ?: return false
+        val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
     // Calls the online Persian-to-English translation service and validates its response.
