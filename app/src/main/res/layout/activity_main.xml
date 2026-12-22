@@ -112,13 +112,28 @@
                 android:background="@drawable/bg_input_field"
                 android:gravity="top|start"
                 android:hint="متن فارسی را اینجا وارد کنید…"
-                android:inputType="textMultiLine|textCapSentences"
+                android:inputType="textMultiLine|textCapSentences|textAutoCorrect"
+                android:imeOptions="actionDone"
+                android:maxLength="2000"
+                android:textDirection="rtl"
+                android:textAlignment="viewStart"
+                android:contentDescription="متن فارسی برای ترجمه به انگلیسی"
                 android:minHeight="116dp"
                 android:minLines="4"
                 android:padding="14dp"
                 android:textColor="@color/mf_text_primary"
                 android:textColorHint="@color/mf_text_muted"
                 android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/inputCharacterCount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_sm"
+                android:gravity="start"
+                android:text="۰ از ۲۰۰۰ نویسه"
+                android:textColor="@color/mf_text_muted"
+                android:textSize="12sp" />
 
             <Button
                 android:id="@+id/translateButton"
