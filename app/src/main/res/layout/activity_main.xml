@@ -150,7 +150,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/mf_space_sm"
-                android:text="ترجمه آفلاین: با دانلود بسته‌های رسمی فارسی و انگلیسی، متن روی گوشی ترجمه می‌شود و برای ترجمه آفلاین به سرور ارسال نمی‌شود. دانلود بسته‌ها با Wi-Fi انجام می‌شود. اگر بسته نصب نباشد، پیش از استفاده از ترجمه آنلاین و ارسال متن به MyMemory از شما تأیید گرفته می‌شود."
+                android:text="ترجمه آفلاین: با دانلود مدل رسمی زبان فارسی (مدل انگلیسی در ML Kit داخلی است)، متن روی گوشی ترجمه می‌شود و برای ترجمه آفلاین به سرور ارسال نمی‌شود. دانلود بسته‌ها با Wi-Fi انجام می‌شود. اگر بسته نصب نباشد، پیش از استفاده از ترجمه آنلاین و ارسال متن به MyMemory از شما تأیید گرفته می‌شود."
                 android:textColor="@color/mf_text_muted"
                 android:textSize="12sp"
                 android:lineSpacingExtra="2dp" />
@@ -162,9 +162,9 @@
                 android:layout_height="@dimen/mf_control_height"
                 android:layout_marginTop="@dimen/mf_space_md"
                 android:background="@drawable/bg_input_field"
-                android:text="دانلود بسته ترجمه آفلاین فارسی و انگلیسی"
+                android:text="دانلود مدل ترجمه آفلاین فارسی"
                 android:textColor="@color/mf_text_secondary"
-                android:contentDescription="دانلود بسته‌های رسمی ترجمه آفلاین فارسی و انگلیسی از Google ML Kit" />
+                android:contentDescription="دانلود مدل رسمی ترجمه آفلاین فارسی از Google ML Kit" />
 
             <Button
                 android:id="@+id/clearInputButton"
