@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="mf_space_xs">4dp</dimen>
+    <dimen name="mf_space_sm">8dp</dimen>
+    <dimen name="mf_space_md">12dp</dimen>
+    <dimen name="mf_space_lg">16dp</dimen>
+    <dimen name="mf_space_xl">24dp</dimen>
+    <dimen name="mf_space_2xl">32dp</dimen>
+    <dimen name="mf_radius_sm">10dp</dimen>
+    <dimen name="mf_radius_md">16dp</dimen>
+    <dimen name="mf_radius_lg">22dp</dimen>
+    <dimen name="mf_control_height">52dp</dimen>
+    <dimen name="mf_screen_horizontal_padding">20dp</dimen>
+</resources>
