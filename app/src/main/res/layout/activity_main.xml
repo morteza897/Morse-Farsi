@@ -200,6 +200,16 @@
                 android:contentDescription="متن ترجمه‌شده انگلیسی؛ برای اصلاح قابل ویرایش است"
                 android:textSize="14sp" />
 
+            <Button
+                android:id="@+id/copyTranslationButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:background="@drawable/bg_button_primary"
+                android:text="کپی متن ترجمه‌شده"
+                android:contentDescription="کپی کردن متن انگلیسی ترجمه‌شده در کلیپ‌بورد" />
+
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
