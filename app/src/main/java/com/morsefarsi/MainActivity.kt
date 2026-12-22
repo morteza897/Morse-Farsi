@@ -2,6 +2,7 @@ package com.morsefarsi
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -122,13 +123,13 @@ class MainActivity : Activity() {
             clearInputAndOutput()
         }
         findViewById<Button>(R.id.translateButton).setOnClickListener {
-            translateAndEncode()
+            confirmTranslationPrivacy()
         }
         findViewById<Button>(R.id.copyTranslationButton).setOnClickListener {
             copyTranslatedText()
         }
         findViewById<Button>(R.id.retranslateButton).setOnClickListener {
-            translateAndEncode()
+            confirmTranslationPrivacy()
         }
         findViewById<Button>(R.id.flashButton).setOnClickListener {
             sendWithFlash()
@@ -136,6 +137,24 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.soundButton).setOnClickListener {
             sendWithSound()
         }
+    }
+
+    // Shows the third-party data disclosure before every online translation request.
+    private fun confirmTranslationPrivacy() {
+        AlertDialog.Builder(this)
+            .setTitle("حریم خصوصی ترجمه آنلاین")
+            .setMessage(
+                "برای ترجمه، متن فارسی شما به سرویس MyMemory ارسال می‌شود. " +
+                    "طبق شرایط این سرویس، متن‌های ارسالی ممکن است به‌صورت بلندمدت نگهداری و " +
+                    "برای بهبود سرویس‌ها پردازش شوند. اطلاعاتی مانند نشانی IP نیز ممکن است " +
+                    "برای ثبت و مدیریت سرویس جمع‌آوری شود. سهمیه ناشناس روزانه ۵۰۰۰ نویسه " +
+                    "است و هر درخواست حداکثر ۵۰۰ بایت می‌تواند داشته باشد. " +
+                    "لطفاً متن‌های محرمانه، رمزها و اطلاعات حساس را ارسال نکنید. " +
+                    "با انتخاب «ادامه»، با ارسال متن برای ترجمه موافقت می‌کنید."
+            )
+            .setPositiveButton("ادامه و ترجمه") { _, _ -> translateAndEncode() }
+            .setNegativeButton("انصراف", null)
+            .show()
     }
 
     private fun clearInputAndOutput() {
@@ -193,6 +212,12 @@ class MainActivity : Activity() {
             showTranslationMessage("برای شروع، متن فارسی وارد کنید.")
             updateHomeStatus("متن لازم است", R.color.mf_error)
             Toast.makeText(this, "ابتدا متن را وارد کنید", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (source.toByteArray(Charsets.UTF_8).size > 500) {
+            showTranslationMessage("متن بیش از حد مجاز سرویس است. هر درخواست MyMemory حداکثر ۵۰۰ بایت می‌پذیرد؛ متن را کوتاه‌تر کنید.")
+            updateHomeStatus("متن طولانی است", R.color.mf_error)
+            Toast.makeText(this, "حداکثر اندازه هر درخواست ۵۰۰ بایت است", Toast.LENGTH_LONG).show()
             return
         }
         val requestId = ++translationRequestId
