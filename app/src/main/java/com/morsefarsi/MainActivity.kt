@@ -124,6 +124,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.translateButton).setOnClickListener {
             translateAndEncode()
         }
+        findViewById<Button>(R.id.copyTranslationButton).setOnClickListener {
+            copyTranslatedText()
+        }
         findViewById<Button>(R.id.flashButton).setOnClickListener {
             sendWithFlash()
         }
@@ -150,7 +153,18 @@ class MainActivity : Activity() {
         Toast.makeText(this, "متن و خروجی پاک شدند", Toast.LENGTH_SHORT).show()
     }
 
-    private fun copyTranslatedText() {\n        val textToCopy = translated.text.toString().trim()\n        if (!translationIsEditable || textToCopy.isEmpty()) {\n            Toast.makeText(this, "ابتدا یک ترجمه معتبر دریافت کنید.", Toast.LENGTH_SHORT).show()\n            return\n        }\n        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager\n        clipboard.setPrimaryClip(ClipData.newPlainText("Morse Farsi translation", textToCopy))\n        Toast.makeText(this, "متن ترجمه‌شده کپی شد.", Toast.LENGTH_SHORT).show()\n    }\n\n    private fun showTranslationMessage(message: String) {
+    private fun copyTranslatedText() {
+        val textToCopy = translated.text.toString().trim()
+        if (!translationIsEditable || textToCopy.isEmpty()) {
+            Toast.makeText(this, "ابتدا یک ترجمه معتبر دریافت کنید.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Morse Farsi translation", textToCopy))
+        Toast.makeText(this, "متن ترجمه‌شده کپی شد.", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showTranslationMessage(message: String) {
         translationIsEditable = false
         updatingTranslationProgrammatically = true
         translated.setText(message)
