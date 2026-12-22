@@ -3,6 +3,8 @@ package com.morsefarsi
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraManager
 import android.media.AudioFormat
@@ -148,7 +150,7 @@ class MainActivity : Activity() {
         Toast.makeText(this, "متن و خروجی پاک شدند", Toast.LENGTH_SHORT).show()
     }
 
-    private fun showTranslationMessage(message: String) {
+    private fun copyTranslatedText() {\n        val textToCopy = translated.text.toString().trim()\n        if (!translationIsEditable || textToCopy.isEmpty()) {\n            Toast.makeText(this, "ابتدا یک ترجمه معتبر دریافت کنید.", Toast.LENGTH_SHORT).show()\n            return\n        }\n        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager\n        clipboard.setPrimaryClip(ClipData.newPlainText("Morse Farsi translation", textToCopy))\n        Toast.makeText(this, "متن ترجمه‌شده کپی شد.", Toast.LENGTH_SHORT).show()\n    }\n\n    private fun showTranslationMessage(message: String) {
         translationIsEditable = false
         updatingTranslationProgrammatically = true
         translated.setText(message)
