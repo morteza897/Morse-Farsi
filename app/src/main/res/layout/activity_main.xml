@@ -183,12 +183,21 @@
             android:orientation="vertical"
             android:padding="@dimen/mf_space_lg">
 
-            <TextView
+            <EditText
                 android:id="@+id/translatedText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="ترجمه انگلیسی پس از پردازش اینجا نمایش داده می‌شود."
-                android:textColor="@color/mf_text_secondary"
+                android:background="@drawable/bg_input_field"
+                android:gravity="top|start"
+                android:hint="ترجمه انگلیسی پس از پردازش اینجا نمایش داده می‌شود."
+                android:inputType="textMultiLine|textCapSentences|textAutoCorrect"
+                android:minHeight="72dp"
+                android:padding="12dp"
+                android:textColor="@color/mf_text_primary"
+                android:textColorHint="@color/mf_text_muted"
+                android:textDirection="ltr"
+                android:textAlignment="viewStart"
+                android:contentDescription="متن ترجمه‌شده انگلیسی؛ برای اصلاح قابل ویرایش است"
                 android:textSize="14sp" />
 
             <View
