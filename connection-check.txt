@@ -1,1 +1,0 @@
-Write access verification file. This can be deleted after verification.
