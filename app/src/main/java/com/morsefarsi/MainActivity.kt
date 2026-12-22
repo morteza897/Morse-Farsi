@@ -37,6 +37,7 @@ class MainActivity : Activity() {
     private lateinit var translated: TextView
     private lateinit var morseOutput: TextView
     private lateinit var characterCount: TextView
+    private lateinit var homeStatus: TextView
     private val maxInputCharacters = 2000
     private var currentMorse = ""
     private var translationRequestId = 0
@@ -65,6 +66,7 @@ class MainActivity : Activity() {
         translated = findViewById(R.id.translatedText)
         morseOutput = findViewById(R.id.morseText)
         characterCount = findViewById(R.id.inputCharacterCount)
+        homeStatus = findViewById(R.id.homeStatus)
         updateCharacterCount(input.text.length)
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -94,6 +96,7 @@ class MainActivity : Activity() {
         translated.text = "ترجمه انگلیسی پس از پردازش اینجا نمایش داده می‌شود."
         morseOutput.text = "کد مورس اینجا نمایش داده می‌شود."
         currentMorse = ""
+        updateHomeStatus("آماده", R.color.mf_success)
         input.requestFocus()
         Toast.makeText(this, "متن و خروجی پاک شدند", Toast.LENGTH_SHORT).show()
     }
@@ -105,11 +108,15 @@ class MainActivity : Activity() {
     private fun translateAndEncode() {
         val source = input.text.toString().trim()
         if (source.isEmpty()) {
+            translated.text = "برای شروع، متن فارسی وارد کنید."
+            updateHomeStatus("متن لازم است", R.color.mf_error)
             Toast.makeText(this, "ابتدا متن را وارد کنید", Toast.LENGTH_SHORT).show()
             return
         }
         val requestId = ++translationRequestId
-        translated.text = "در حال ترجمه…"
+        translated.text = "در حال ارسال درخواست ترجمه…"
+        morseOutput.text = "پس از دریافت ترجمه، کد مورس نمایش داده می‌شود."
+        updateHomeStatus("در حال ترجمه…", R.color.mf_primary)
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val query = URLEncoder.encode(source, "UTF-8")
@@ -126,16 +133,31 @@ class MainActivity : Activity() {
                     if (requestId != translationRequestId) return@withContext
                     translated.text = "ترجمه: $english"
                     currentMorse = encoded
-                    morseOutput.text = encoded.ifEmpty { "برای این متن کدی پیدا نشد." }
+                    morseOutput.text = encoded.ifEmpty { "برای این متن کد مورس پشتیبانی‌شده‌ای پیدا نشد." }
+                    updateHomeStatus("ترجمه انجام شد", R.color.mf_success)
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     if (requestId != translationRequestId) return@withContext
-                    translated.text = "ترجمه انجام نشد: اتصال اینترنت یا سرویس ترجمه را بررسی کنید."
-                    Toast.makeText(this@MainActivity, e.localizedMessage ?: "خطا", Toast.LENGTH_LONG).show()
+                    val message = when (e) {
+                        is java.net.SocketTimeoutException -> "زمان پاسخ‌گویی سرویس تمام شد. دوباره تلاش کنید."
+                        is java.net.UnknownHostException -> "اینترنت در دسترس نیست یا سرور پیدا نشد."
+                        is java.io.IOException -> "سرویس ترجمه پاسخ معتبر نداد. کمی بعد دوباره تلاش کنید."
+                        else -> "هنگام پردازش ترجمه خطایی رخ داد. دوباره تلاش کنید."
+                    }
+                    translated.text = "خطا: $message"
+                    morseOutput.text = "به دلیل ناموفق بودن ترجمه، کد مورس ساخته نشد."
+                    currentMorse = ""
+                    updateHomeStatus("خطا در ترجمه", R.color.mf_error)
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
                 }
             }
         }
+    }
+
+    private fun updateHomeStatus(message: String, colorRes: Int) {
+        homeStatus.text = message
+        homeStatus.setTextColor(ContextCompat.getColor(this, colorRes))
     }
 
     private fun encodeMorse(text: String): String = text.uppercase()
