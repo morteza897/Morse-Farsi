@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     private lateinit var characterCount: TextView
     private val maxInputCharacters = 2000
     private var currentMorse = ""
+    private var translationRequestId = 0
     private val morse = mapOf(
         'A' to ".-", 'B' to "-...", 'C' to "-.-.", 'D' to "-..", 'E' to ".",
         'F' to "..-.", 'G' to "--.", 'H' to "....", 'I' to "..", 'J' to ".---",
@@ -73,6 +74,9 @@ class MainActivity : Activity() {
             override fun afterTextChanged(s: Editable?) = Unit
         })
 
+        findViewById<Button>(R.id.clearInputButton).setOnClickListener {
+            clearInputAndOutput()
+        }
         findViewById<Button>(R.id.translateButton).setOnClickListener {
             translateAndEncode()
         }
@@ -82,6 +86,16 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.soundButton).setOnClickListener {
             sendWithSound()
         }
+    }
+
+    private fun clearInputAndOutput() {
+        translationRequestId++
+        input.text.clear()
+        translated.text = "ترجمه انگلیسی پس از پردازش اینجا نمایش داده می‌شود."
+        morseOutput.text = "کد مورس اینجا نمایش داده می‌شود."
+        currentMorse = ""
+        input.requestFocus()
+        Toast.makeText(this, "متن و خروجی پاک شدند", Toast.LENGTH_SHORT).show()
     }
 
     private fun updateCharacterCount(length: Int) {
@@ -94,6 +108,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "ابتدا متن را وارد کنید", Toast.LENGTH_SHORT).show()
             return
         }
+        val requestId = ++translationRequestId
         translated.text = "در حال ترجمه…"
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -108,12 +123,14 @@ class MainActivity : Activity() {
                     .getString("translatedText").trim()
                 val encoded = encodeMorse(english)
                 withContext(Dispatchers.Main) {
+                    if (requestId != translationRequestId) return@withContext
                     translated.text = "ترجمه: $english"
                     currentMorse = encoded
                     morseOutput.text = encoded.ifEmpty { "برای این متن کدی پیدا نشد." }
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
+                    if (requestId != translationRequestId) return@withContext
                     translated.text = "ترجمه انجام نشد: اتصال اینترنت یا سرویس ترجمه را بررسی کنید."
                     Toast.makeText(this@MainActivity, e.localizedMessage ?: "خطا", Toast.LENGTH_LONG).show()
                 }
