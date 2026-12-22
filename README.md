@@ -25,17 +25,17 @@
 |---|---:|
 | Android Studio | Ladybug 2024.2.1 یا جدیدترِ سازگار |
 | Android Gradle Plugin | 8.7.3 |
-| Gradle | 8.9 |
+| Gradle Wrapper | 8.9 |
 | Kotlin | 2.0.21 |
 | JDK | 17 |
 | Android compile/target SDK | 35 |
 | minSdk | 23 |
 
-راهنمای کامل نصب و تنظیم Android Studio در [docs/ANDROID_STUDIO_SETUP.md](docs/ANDROID_STUDIO_SETUP.md) قرار دارد.
+راهنمای کامل نصب و تنظیم Android Studio در [docs/ANDROID_STUDIO_SETUP.md](docs/ANDROID_STUDIO_SETUP.md) قرار دارد. پروژه شامل Gradle Wrapper برای اجرای یکسان Gradle در سیستم‌های مختلف است.
 
 ## باز کردن پروژه
 
-مخزن را در Android Studio باز کنید، Gradle JDK را روی JDK 17 قرار دهید و اجازه دهید Gradle Sync انجام شود. نسخه‌های AGP و Kotlin از فایل‌های Gradle پروژه خوانده می‌شوند.
+مخزن را در Android Studio باز کنید، Gradle JDK را روی JDK 17 قرار دهید و اجازه دهید Gradle Sync انجام شود. نسخه‌های AGP و Kotlin از فایل‌های Gradle پروژه خوانده می‌شوند و نسخه Gradle از Wrapper تأمین می‌شود.
 
 ## حریم خصوصی
 
@@ -46,8 +46,8 @@
 - app/src/main/java/com/morsefarsi/: کد Kotlin اپلیکیشن
 - app/src/main/AndroidManifest.xml: مجوزها و تنظیمات اپلیکیشن
 - app/src/main/res/values/: منابع متنی و تم برنامه
-- فایل‌های Gradle Kotlin DSL: تنظیمات ساخت پروژه
+- فایل‌های Gradle Kotlin DSL و Gradle Wrapper: تنظیمات و اجرای ساخت پروژه
 
 ## یادداشت اعتبارسنجی
 
-این مخزن در حال توسعه است. CI فقط کامپایل Kotlin و Java را بررسی می‌کند و در این مرحله APK تولید نمی‌کند. تا زمانی که build کامل و اجرای واقعی روی دستگاه انجام نشده باشد، نباید این نسخه را خروجی تست‌شده یا آماده انتشار در نظر گرفت.
+CI فقط کامپایل Kotlin و Java را بررسی می‌کند و در این مرحله APK تولید نمی‌کند. تا زمانی که build کامل و اجرای واقعی روی دستگاه انجام نشده باشد، نباید این نسخه را خروجی تست‌شده یا آماده انتشار در نظر گرفت.
