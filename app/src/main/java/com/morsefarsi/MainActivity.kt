@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -33,11 +34,20 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 class MainActivity : Activity() {
+    companion object {
+        private const val KEY_AUTO_SAVE = "auto_save_enabled"
+        private const val KEY_INPUT = "saved_input"
+        private const val KEY_TRANSLATED = "saved_translation"
+        private const val KEY_MORSE = "saved_morse"
+    }
+
     private lateinit var input: EditText
     private lateinit var translated: TextView
     private lateinit var morseOutput: TextView
     private lateinit var characterCount: TextView
     private lateinit var homeStatus: TextView
+    private lateinit var autoSaveCheckBox: CheckBox
+    private val appPreferences by lazy { getSharedPreferences("morse_farsi_preferences", Context.MODE_PRIVATE) }
     private val maxInputCharacters = 2000
     private var currentMorse = ""
     private var translationRequestId = 0
@@ -67,14 +77,29 @@ class MainActivity : Activity() {
         morseOutput = findViewById(R.id.morseText)
         characterCount = findViewById(R.id.inputCharacterCount)
         homeStatus = findViewById(R.id.homeStatus)
+        autoSaveCheckBox = findViewById(R.id.autoSaveCheckBox)
+        autoSaveCheckBox.isChecked = appPreferences.getBoolean(KEY_AUTO_SAVE, true)
+        if (autoSaveCheckBox.isChecked) restoreSavedState()
         updateCharacterCount(input.text.length)
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 updateCharacterCount(s?.length ?: 0)
+                if (autoSaveCheckBox.isChecked) appPreferences.edit().putString(KEY_INPUT, s?.toString().orEmpty()).apply()
             }
             override fun afterTextChanged(s: Editable?) = Unit
         })
+
+        autoSaveCheckBox.setOnCheckedChangeListener { _, enabled ->
+            appPreferences.edit().putBoolean(KEY_AUTO_SAVE, enabled).apply()
+            if (enabled) {
+                saveCurrentState()
+                Toast.makeText(this, "ذخیره خودکار فعال شد", Toast.LENGTH_SHORT).show()
+            } else {
+                appPreferences.edit().remove(KEY_INPUT).remove(KEY_TRANSLATED).remove(KEY_MORSE).apply()
+                Toast.makeText(this, "ذخیره خودکار غیرفعال شد", Toast.LENGTH_SHORT).show()
+            }
+        }
 
         findViewById<Button>(R.id.clearInputButton).setOnClickListener {
             clearInputAndOutput()
@@ -96,6 +121,9 @@ class MainActivity : Activity() {
         translated.text = "ترجمه انگلیسی پس از پردازش اینجا نمایش داده می‌شود."
         morseOutput.text = "کد مورس اینجا نمایش داده می‌شود."
         currentMorse = ""
+        if (autoSaveCheckBox.isChecked) {
+            appPreferences.edit().remove(KEY_INPUT).remove(KEY_TRANSLATED).remove(KEY_MORSE).apply()
+        }
         updateHomeStatus("آماده", R.color.mf_success)
         input.requestFocus()
         Toast.makeText(this, "متن و خروجی پاک شدند", Toast.LENGTH_SHORT).show()
@@ -116,6 +144,10 @@ class MainActivity : Activity() {
         val requestId = ++translationRequestId
         translated.text = "در حال ارسال درخواست ترجمه…"
         morseOutput.text = "پس از دریافت ترجمه، کد مورس نمایش داده می‌شود."
+        if (autoSaveCheckBox.isChecked) {
+            appPreferences.edit().putString(KEY_INPUT, source)
+                .remove(KEY_TRANSLATED).remove(KEY_MORSE).apply()
+        }
         updateHomeStatus("در حال ترجمه…", R.color.mf_primary)
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -135,6 +167,7 @@ class MainActivity : Activity() {
                     currentMorse = encoded
                     morseOutput.text = encoded.ifEmpty { "برای این متن کد مورس پشتیبانی‌شده‌ای پیدا نشد." }
                     updateHomeStatus("ترجمه انجام شد", R.color.mf_success)
+                    saveCurrentState()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
@@ -149,10 +182,32 @@ class MainActivity : Activity() {
                     morseOutput.text = "به دلیل ناموفق بودن ترجمه، کد مورس ساخته نشد."
                     currentMorse = ""
                     updateHomeStatus("خطا در ترجمه", R.color.mf_error)
+                    if (autoSaveCheckBox.isChecked) saveCurrentState()
                     Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
                 }
             }
         }
+    }
+
+    private fun restoreSavedState() {
+        input.setText(appPreferences.getString(KEY_INPUT, "").orEmpty())
+        val savedTranslation = appPreferences.getString(KEY_TRANSLATED, "").orEmpty()
+        val savedMorse = appPreferences.getString(KEY_MORSE, "").orEmpty()
+        if (savedTranslation.isNotEmpty()) translated.text = savedTranslation
+        if (savedMorse.isNotEmpty()) {
+            currentMorse = savedMorse
+            morseOutput.text = savedMorse
+            updateHomeStatus("خروجی ذخیره‌شده بازیابی شد", R.color.mf_success)
+        }
+    }
+
+    private fun saveCurrentState() {
+        if (!autoSaveCheckBox.isChecked) return
+        appPreferences.edit()
+            .putString(KEY_INPUT, input.text.toString())
+            .putString(KEY_TRANSLATED, translated.text.toString())
+            .putString(KEY_MORSE, currentMorse)
+            .apply()
     }
 
     private fun updateHomeStatus(message: String, colorRes: Int) {
