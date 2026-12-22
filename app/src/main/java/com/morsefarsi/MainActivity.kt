@@ -47,6 +47,7 @@ class MainActivity : Activity() {
     private lateinit var characterCount: TextView
     private lateinit var homeStatus: TextView
     private lateinit var autoSaveCheckBox: CheckBox
+    // Local preferences keep the user's text and generated output between app launches.
     private val appPreferences by lazy { getSharedPreferences("morse_farsi_preferences", Context.MODE_PRIVATE) }
     private val maxInputCharacters = 2000
     private var currentMorse = ""
