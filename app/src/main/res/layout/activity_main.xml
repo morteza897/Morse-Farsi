@@ -146,6 +146,15 @@
                 android:textSize="13sp"
                 android:contentDescription="فعال یا غیرفعال کردن ذخیره خودکار متن‌ها و خروجی‌ها" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_sm"
+                android:text="حریم خصوصی: برای ترجمه، متن شما به MyMemory ارسال می‌شود و ممکن است طبق شرایط آن سرویس بلندمدت نگهداری و پردازش شود. متن محرمانه یا اطلاعات حساس وارد نکنید. پیش از هر ترجمه، جزئیات و تأیید ارسال نمایش داده می‌شود."
+                android:textColor="@color/mf_text_muted"
+                android:textSize="12sp"
+                android:lineSpacingExtra="2dp" />
+
             <Button
                 android:id="@+id/clearInputButton"
                 style="@style/MorseButton"
