@@ -127,6 +127,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.copyTranslationButton).setOnClickListener {
             copyTranslatedText()
         }
+        findViewById<Button>(R.id.retranslateButton).setOnClickListener {
+            translateAndEncode()
+        }
         findViewById<Button>(R.id.flashButton).setOnClickListener {
             sendWithFlash()
         }
