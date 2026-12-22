@@ -26,10 +26,17 @@ import android.text.Html
 import android.text.TextWatcher
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.google.mlkit.common.model.DownloadConditions
+import com.google.mlkit.common.model.RemoteModelManager
+import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.TranslateRemoteModel
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.TranslatorOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URLEncoder
@@ -59,6 +66,13 @@ class MainActivity : Activity() {
     private var translationIsEditable = false
     private var updatingTranslationProgrammatically = false
     private var translationRequestId = 0
+    private val offlineTranslator by lazy {
+        val options = TranslatorOptions.Builder()
+            .setSourceLanguage(TranslateLanguage.PERSIAN)
+            .setTargetLanguage(TranslateLanguage.ENGLISH)
+            .build()
+        Translation.getClient(options)
+    }
     private val morse = mapOf(
         'A' to ".-", 'B' to "-...", 'C' to "-.-.", 'D' to "-..", 'E' to ".",
         'F' to "..-.", 'G' to "--.", 'H' to "....", 'I' to "..", 'J' to ".---",
@@ -125,6 +139,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.translateButton).setOnClickListener {
             confirmTranslationPrivacy()
         }
+        findViewById<Button>(R.id.downloadOfflineModelButton).setOnClickListener {
+            downloadOfflineModels()
+        }
         findViewById<Button>(R.id.copyTranslationButton).setOnClickListener {
             copyTranslatedText()
         }
@@ -139,22 +156,123 @@ class MainActivity : Activity() {
         }
     }
 
-    // Shows the third-party data disclosure before every online translation request.
+    // Prefer fully on-device translation; ask consent before sending text to MyMemory.
     private fun confirmTranslationPrivacy() {
-        AlertDialog.Builder(this)
-            .setTitle("حریم خصوصی ترجمه آنلاین")
-            .setMessage(
-                "برای ترجمه، متن فارسی شما به سرویس MyMemory ارسال می‌شود. " +
-                    "طبق شرایط این سرویس، متن‌های ارسالی ممکن است به‌صورت بلندمدت نگهداری و " +
-                    "برای بهبود سرویس‌ها پردازش شوند. اطلاعاتی مانند نشانی IP نیز ممکن است " +
-                    "برای ثبت و مدیریت سرویس جمع‌آوری شود. سهمیه ناشناس روزانه ۵۰۰۰ نویسه " +
-                    "است و هر درخواست حداکثر ۵۰۰ بایت می‌تواند داشته باشد. " +
-                    "لطفاً متن‌های محرمانه، رمزها و اطلاعات حساس را ارسال نکنید. " +
-                    "با انتخاب «ادامه»، با ارسال متن برای ترجمه موافقت می‌کنید."
-            )
-            .setPositiveButton("ادامه و ترجمه") { _, _ -> translateAndEncode() }
-            .setNegativeButton("انصراف", null)
-            .show()
+        val source = input.text.toString().trim()
+        if (source.isEmpty()) {
+            showTranslationMessage("برای شروع، متن فارسی وارد کنید.")
+            updateHomeStatus("متن لازم است", R.color.mf_error)
+            Toast.makeText(this, "ابتدا متن را وارد کنید", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val requestId = ++translationRequestId
+        updateHomeStatus("بررسی بسته آفلاین…", R.color.mf_primary)
+        CoroutineScope(Dispatchers.IO).launch {
+            val modelReady = try {
+                isOfflineModelReady()
+            } catch (_: Exception) {
+                false
+            }
+            withContext(Dispatchers.Main) {
+                if (requestId != translationRequestId) return@withContext
+                if (modelReady) {
+                    translateOfflineAndEncode(source, requestId)
+                } else {
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("حریم خصوصی ترجمه آنلاین")
+                        .setMessage(
+                            "بسته ترجمه آفلاین هنوز نصب نیست. در صورت ادامه، متن فارسی شما به MyMemory ارسال می‌شود. " +
+                                "طبق شرایط این سرویس، متن‌های ارسالی ممکن است به‌صورت بلندمدت نگهداری و پردازش شوند. " +
+                                "اطلاعاتی مانند نشانی IP نیز ممکن است جمع‌آوری شود. سهمیه ناشناس روزانه ۵۰۰۰ نویسه " +
+                                "و حداکثر اندازه هر درخواست ۵۰۰ بایت است. متن محرمانه، رمزها و اطلاعات حساس را ارسال نکنید. " +
+                                "برای ترجمه خصوصی و بدون اینترنت، ابتدا بسته آفلاین فارسی و انگلیسی را دانلود کنید."
+                        )
+                        .setPositiveButton("ادامه با ترجمه آنلاین") { _, _ -> translateAndEncode() }
+                        .setNegativeButton("انصراف", null)
+                        .show()
+                }
+            }
+        }
+    }
+
+    private suspend fun isOfflineModelReady(): Boolean {
+        val manager = RemoteModelManager.getInstance()
+        val persian = TranslateRemoteModel.Builder(TranslateLanguage.PERSIAN).build()
+        val english = TranslateRemoteModel.Builder(TranslateLanguage.ENGLISH).build()
+        return manager.isModelDownloaded(persian).await() &&
+            manager.isModelDownloaded(english).await()
+    }
+
+    private fun downloadOfflineModels() {
+        if (!hasUsableInternetConnection()) {
+            Toast.makeText(this, "برای دانلود بسته زبان، اتصال اینترنت لازم است.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val button = findViewById<Button>(R.id.downloadOfflineModelButton)
+        button.isEnabled = false
+        updateHomeStatus("در حال دانلود بسته زبان…", R.color.mf_primary)
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val conditions = DownloadConditions.Builder().requireWifi().build()
+                offlineTranslator.downloadModelIfNeeded(conditions).await()
+                withContext(Dispatchers.Main) {
+                    button.isEnabled = true
+                    updateHomeStatus("ترجمه آفلاین آماده است", R.color.mf_success)
+                    Toast.makeText(
+                        this@MainActivity,
+                        "بسته‌های ترجمه فارسی و انگلیسی دانلود شدند. از این پس ترجمه آفلاین در دسترس است.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (_: Exception) {
+                withContext(Dispatchers.Main) {
+                    button.isEnabled = true
+                    updateHomeStatus("دانلود بسته ناموفق بود", R.color.mf_error)
+                    Toast.makeText(
+                        this@MainActivity,
+                        "دانلود بسته زبان ناموفق بود. اینترنت و فضای ذخیره‌سازی را بررسی کنید.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun translateOfflineAndEncode(source: String, requestId: Int) {
+        showTranslationMessage("در حال ترجمه آفلاین روی دستگاه…")
+        morseOutput.text = "پس از دریافت ترجمه آفلاین، کد مورس نمایش داده می‌شود."
+        updateHomeStatus("ترجمه آفلاین…", R.color.mf_primary)
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val english = offlineTranslator.translate(source).await().trim()
+                if (english.isBlank()) throw java.io.IOException("ترجمه آفلاین خالی است.")
+                withContext(Dispatchers.Main) {
+                    if (requestId != translationRequestId) return@withContext
+                    displayTranslationResult(english, "ترجمه آفلاین انجام شد")
+                }
+            } catch (_: Exception) {
+                withContext(Dispatchers.Main) {
+                    if (requestId != translationRequestId) return@withContext
+                    showTranslationMessage("ترجمه آفلاین انجام نشد. بسته زبان را بررسی و دوباره دانلود کنید.")
+                    morseOutput.text = "ترجمه ناموفق بود؛ کد مورس ساخته نشد."
+                    currentMorse = ""
+                    updateHomeStatus("خطا در ترجمه آفلاین", R.color.mf_error)
+                    Toast.makeText(this@MainActivity, "ترجمه آفلاین ناموفق بود.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun displayTranslationResult(english: String, status: String) {
+        updatingTranslationProgrammatically = true
+        translated.setText(english)
+        updatingTranslationProgrammatically = false
+        translated.hint = "برای اصلاح ترجمه انگلیسی، متن را ویرایش کنید."
+        translationIsEditable = true
+        currentMorse = encodeMorse(english)
+        morseOutput.text = currentMorse.ifEmpty { "برای این متن کد مورس پشتیبانی‌شده‌ای پیدا نشد." }
+        updateHomeStatus(status, R.color.mf_success)
+        saveCurrentState()
     }
 
     private fun clearInputAndOutput() {
@@ -234,15 +352,7 @@ class MainActivity : Activity() {
                 val encoded = encodeMorse(english)
                 withContext(Dispatchers.Main) {
                     if (requestId != translationRequestId) return@withContext
-                    updatingTranslationProgrammatically = true
-                    translated.setText(english)
-                    updatingTranslationProgrammatically = false
-                    translated.hint = "برای اصلاح ترجمه انگلیسی، متن را ویرایش کنید."
-                    translationIsEditable = true
-                    currentMorse = encodeMorse(english)
-                    morseOutput.text = encoded.ifEmpty { "برای این متن کد مورس پشتیبانی‌شده‌ای پیدا نشد." }
-                    updateHomeStatus("ترجمه انجام شد", R.color.mf_success)
-                    saveCurrentState()
+                    displayTranslationResult(english, "ترجمه آنلاین انجام شد")
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
@@ -388,6 +498,11 @@ class MainActivity : Activity() {
                 try { manager.setTorchMode(cameraId, false) } catch (_: Exception) { }
             }
         }
+    }
+
+    override fun onDestroy() {
+        offlineTranslator.close()
+        super.onDestroy()
     }
 
     private fun sendWithSound() {
