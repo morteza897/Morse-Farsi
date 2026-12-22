@@ -197,10 +197,9 @@ class MainActivity : Activity() {
 
     private suspend fun isOfflineModelReady(): Boolean {
         val manager = RemoteModelManager.getInstance()
+        // English is built into ML Kit and must not be managed as a downloadable model.
         val persian = TranslateRemoteModel.Builder(TranslateLanguage.PERSIAN).build()
-        val english = TranslateRemoteModel.Builder(TranslateLanguage.ENGLISH).build()
-        return manager.isModelDownloaded(persian).await() &&
-            manager.isModelDownloaded(english).await()
+        return manager.isModelDownloaded(persian).await()
     }
 
     private fun downloadOfflineModels() {
