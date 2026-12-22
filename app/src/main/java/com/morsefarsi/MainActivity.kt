@@ -58,7 +58,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(22, 24, 22, 20)
-            setBackgroundColor(0xFF101820.toInt())
+            setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.mf_background))
             layoutDirection = LinearLayout.LAYOUT_DIRECTION_RTL
         }
         val scroll = ScrollView(this)
@@ -67,12 +67,15 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
         }
         fun label(value: String, size: Float = 16f) = TextView(this).apply {
-            text = value; textSize = size; setTextColor(0xFFF2F5F7.toInt())
+            text = value
+            textSize = size
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mf_text_primary))
             gravity = Gravity.CENTER
             setPadding(4, 12, 4, 12)
         }
         fun button(value: String, action: () -> Unit) = Button(this).apply {
-            text = value; setOnClickListener { action() }
+            text = value
+            setOnClickListener { action() }
         }
 
         content.addView(label("Morse Farsi", 28f))
@@ -82,10 +85,10 @@ class MainActivity : Activity() {
             textSize = 17f
             minLines = 3
             gravity = Gravity.TOP or Gravity.RIGHT
-            setTextColor(0xFFFFFFFF.toInt())
-            setHintTextColor(0xFF9AA7B2.toInt())
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mf_text_primary))
+            setHintTextColor(ContextCompat.getColor(this@MainActivity, R.color.mf_text_muted))
             setPadding(14, 14, 14, 14)
-            setBackgroundColor(0xFF243442.toInt())
+            setBackgroundResource(R.drawable.bg_input_field)
         }
         content.addView(input, matchWrap())
         content.addView(button("ترجمه و تبدیل به مورس") { translateAndEncode() })
@@ -180,7 +183,8 @@ class MainActivity : Activity() {
 
     private fun sendWithSound() {
         if (currentMorse.isBlank()) {
-            Toast.makeText(this, "ابتدا متن را به مورس تبدیل کنید", Toast.LENGTH_SHORT).show(); return
+            Toast.makeText(this, "ابتدا متن را به مورس تبدیل کنید", Toast.LENGTH_SHORT).show()
+            return
         }
         CoroutineScope(Dispatchers.Default).launch {
             val sampleRate = 16000
@@ -205,7 +209,8 @@ class MainActivity : Activity() {
                     }
                 }
             } finally {
-                track.stop(); track.release()
+                track.stop()
+                track.release()
             }
         }
     }
