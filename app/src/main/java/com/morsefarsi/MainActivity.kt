@@ -43,7 +43,7 @@ class MainActivity : Activity() {
     }
 
     private lateinit var input: EditText
-    private lateinit var translated: TextView
+    private lateinit var translated: EditText
     private lateinit var morseOutput: TextView
     private lateinit var characterCount: TextView
     private lateinit var homeStatus: TextView
@@ -52,6 +52,8 @@ class MainActivity : Activity() {
     private val appPreferences by lazy { getSharedPreferences("morse_farsi_preferences", Context.MODE_PRIVATE) }
     private val maxInputCharacters = 2000
     private var currentMorse = ""
+    private var translationIsEditable = false
+    private var updatingTranslationProgrammatically = false
     private var translationRequestId = 0
     private val morse = mapOf(
         'A' to ".-", 'B' to "-...", 'C' to "-.-.", 'D' to "-..", 'E' to ".",
@@ -77,6 +79,16 @@ class MainActivity : Activity() {
         input = findViewById(R.id.messageInput)
         translated = findViewById(R.id.translatedText)
         morseOutput = findViewById(R.id.morseText)
+        translated.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                if (!translationIsEditable || updatingTranslationProgrammatically) return
+                currentMorse = encodeMorse(s?.toString().orEmpty())
+                morseOutput.text = currentMorse.ifEmpty { "برای این متن کد مورس پشتیبانی‌شده‌ای پیدا نشد." }
+                if (autoSaveCheckBox.isChecked) saveCurrentState()
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
         characterCount = findViewById(R.id.inputCharacterCount)
         homeStatus = findViewById(R.id.homeStatus)
         autoSaveCheckBox = findViewById(R.id.autoSaveCheckBox)
@@ -120,7 +132,11 @@ class MainActivity : Activity() {
     private fun clearInputAndOutput() {
         translationRequestId++
         input.text.clear()
-        translated.text = "ترجمه انگلیسی پس از پردازش اینجا نمایش داده می‌شود."
+        translationIsEditable = false
+        updatingTranslationProgrammatically = true
+        translated.text.clear()
+        updatingTranslationProgrammatically = false
+        translated.hint = "ترجمه انگلیسی پس از پردازش اینجا نمایش داده می‌شود."
         morseOutput.text = "کد مورس اینجا نمایش داده می‌شود."
         currentMorse = ""
         if (autoSaveCheckBox.isChecked) {
@@ -165,8 +181,12 @@ class MainActivity : Activity() {
                 val encoded = encodeMorse(english)
                 withContext(Dispatchers.Main) {
                     if (requestId != translationRequestId) return@withContext
-                    translated.text = "ترجمه: $english"
-                    currentMorse = encoded
+                    updatingTranslationProgrammatically = true
+                    translated.setText(english)
+                    updatingTranslationProgrammatically = false
+                    translated.hint = "برای اصلاح ترجمه انگلیسی، متن را ویرایش کنید."
+                    translationIsEditable = true
+                    currentMorse = encodeMorse(english)
                     morseOutput.text = encoded.ifEmpty { "برای این متن کد مورس پشتیبانی‌شده‌ای پیدا نشد." }
                     updateHomeStatus("ترجمه انجام شد", R.color.mf_success)
                     saveCurrentState()
@@ -182,7 +202,11 @@ class MainActivity : Activity() {
                         is java.io.IOException -> "سرویس ترجمه پاسخ معتبر نداد. کمی بعد دوباره تلاش کنید."
                         else -> "هنگام پردازش ترجمه خطایی رخ داد. دوباره تلاش کنید."
                     }
-                    translated.text = "خطا: $message"
+                    translationIsEditable = false
+                    updatingTranslationProgrammatically = true
+                    translated.setText("خطا: $message")
+                    updatingTranslationProgrammatically = false
+                    translated.hint = ""
                     morseOutput.text = "به دلیل ناموفق بودن ترجمه، کد مورس ساخته نشد."
                     currentMorse = ""
                     updateHomeStatus("خطا در ترجمه", R.color.mf_error)
@@ -244,7 +268,14 @@ class MainActivity : Activity() {
         input.setText(appPreferences.getString(KEY_INPUT, "").orEmpty())
         val savedTranslation = appPreferences.getString(KEY_TRANSLATED, "").orEmpty()
         val savedMorse = appPreferences.getString(KEY_MORSE, "").orEmpty()
-        if (savedTranslation.isNotEmpty()) translated.text = savedTranslation
+        if (savedTranslation.isNotEmpty()) {
+            val cleanTranslation = savedTranslation.removePrefix("ترجمه: ").trim()
+            updatingTranslationProgrammatically = true
+            translated.setText(cleanTranslation)
+            updatingTranslationProgrammatically = false
+            translated.hint = "برای اصلاح ترجمه انگلیسی، متن را ویرایش کنید."
+            translationIsEditable = !cleanTranslation.startsWith("خطا:")
+        }
         if (savedMorse.isNotEmpty()) {
             currentMorse = savedMorse
             morseOutput.text = savedMorse
