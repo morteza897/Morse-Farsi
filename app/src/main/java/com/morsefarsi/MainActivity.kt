@@ -19,6 +19,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import android.text.Editable
+import android.text.Html
 import android.text.TextWatcher
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -152,15 +153,7 @@ class MainActivity : Activity() {
         updateHomeStatus("در حال ترجمه…", R.color.mf_primary)
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val query = URLEncoder.encode(source, "UTF-8")
-                val url = URL("https://api.mymemory.translated.net/get?q=$query&langpair=fa%7Cen")
-                val connection = (url.openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"; connectTimeout = 12000; readTimeout = 12000
-                }
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
-                connection.disconnect()
-                val english = JSONObject(response).getJSONObject("responseData")
-                    .getString("translatedText").trim()
+                val english = requestMyMemoryTranslation(source)
                 val encoded = encodeMorse(english)
                 withContext(Dispatchers.Main) {
                     if (requestId != translationRequestId) return@withContext
@@ -187,6 +180,43 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
                 }
             }
+        }
+    }
+
+    // Calls the online Persian-to-English translation service and validates its response.
+    private fun requestMyMemoryTranslation(source: String): String {
+        val query = URLEncoder.encode(source, "UTF-8")
+        val url = URL("https://api.mymemory.translated.net/get?q=$query&langpair=fa%7Cen")
+        val connection = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15000
+            readTimeout = 15000
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            val statusCode = connection.responseCode
+            val stream = if (statusCode in 200..299) connection.inputStream else connection.errorStream
+            val response = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                ?: throw java.io.IOException("سرویس ترجمه پاسخ خالی فرستاد (HTTP $statusCode).")
+            if (statusCode !in 200..299) {
+                throw java.io.IOException("خطای سرویس ترجمه (HTTP $statusCode).")
+            }
+
+            val json = JSONObject(response)
+            val serviceStatus = json.optInt("responseStatus", 200)
+            if (serviceStatus != 200) {
+                val details = json.optString("responseDetails", "پاسخ سرویس ترجمه ناموفق بود.")
+                throw java.io.IOException(details)
+            }
+
+            val translatedText = json.optJSONObject("responseData")
+                ?.optString("translatedText")
+                ?.takeIf { it.isNotBlank() }
+                ?: throw java.io.IOException("ترجمه‌ای از سرویس دریافت نشد.")
+            return Html.fromHtml(translatedText, Html.FROM_HTML_MODE_LEGACY).toString().trim()
+                .ifBlank { throw java.io.IOException("نتیجه ترجمه خالی است.") }
+        } finally {
+            connection.disconnect()
         }
     }
 
