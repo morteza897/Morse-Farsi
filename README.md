@@ -33,6 +33,10 @@
 
 راهنمای کامل نصب و تنظیم Android Studio در [docs/ANDROID_STUDIO_SETUP.md](docs/ANDROID_STUDIO_SETUP.md) قرار دارد. پروژه شامل Gradle Wrapper برای اجرای یکسان Gradle در سیستم‌های مختلف است.
 
+## سیستم طراحی رابط کاربری
+
+پالت رنگ، فاصله‌گذاری، شعاع گوشه‌ها، سبک کنترل‌ها و اصول RTL در [docs/UI_DESIGN_SYSTEM.md](docs/UI_DESIGN_SYSTEM.md) مستند شده‌اند. منابع رنگ، ابعاد و پس‌زمینه‌های قابل استفادهٔ مجدد در مسیر app/src/main/res قرار دارند.
+
 ## باز کردن پروژه
 
 مخزن را در Android Studio باز کنید، Gradle JDK را روی JDK 17 قرار دهید و اجازه دهید Gradle Sync انجام شود. نسخه‌های AGP و Kotlin از فایل‌های Gradle پروژه خوانده می‌شوند و نسخه Gradle از Wrapper تأمین می‌شود.
@@ -45,7 +49,7 @@
 
 - app/src/main/java/com/morsefarsi/: کد Kotlin اپلیکیشن
 - app/src/main/AndroidManifest.xml: مجوزها و تنظیمات اپلیکیشن
-- app/src/main/res/values/: منابع متنی و تم برنامه
+- app/src/main/res/: منابع بصری، رنگ‌ها، ابعاد و تم برنامه
 - فایل‌های Gradle Kotlin DSL و Gradle Wrapper: تنظیمات و اجرای ساخت پروژه
 
 ## یادداشت اعتبارسنجی
