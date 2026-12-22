@@ -148,6 +148,14 @@ class MainActivity : Activity() {
         Toast.makeText(this, "متن و خروجی پاک شدند", Toast.LENGTH_SHORT).show()
     }
 
+    private fun showTranslationMessage(message: String) {
+        translationIsEditable = false
+        updatingTranslationProgrammatically = true
+        translated.setText(message)
+        updatingTranslationProgrammatically = false
+        translated.hint = ""
+    }
+
     private fun updateCharacterCount(length: Int) {
         characterCount.text = "$length از $maxInputCharacters نویسه"
     }
@@ -155,7 +163,7 @@ class MainActivity : Activity() {
     private fun translateAndEncode() {
         val source = input.text.toString().trim()
         if (!hasUsableInternetConnection()) {
-            translated.text = "اتصال اینترنت برقرار نیست. اینترنت یا شبکه دستگاه را بررسی کنید و دوباره تلاش کنید."
+            showTranslationMessage("اتصال اینترنت برقرار نیست. اینترنت یا شبکه دستگاه را بررسی کنید و دوباره تلاش کنید.")
             morseOutput.text = "پس از برقراری اینترنت، ترجمه و کد مورس ساخته می‌شود."
             currentMorse = ""
             updateHomeStatus("بدون اتصال اینترنت", R.color.mf_error)
@@ -163,13 +171,13 @@ class MainActivity : Activity() {
             return
         }
         if (source.isEmpty()) {
-            translated.text = "برای شروع، متن فارسی وارد کنید."
+            showTranslationMessage("برای شروع، متن فارسی وارد کنید.")
             updateHomeStatus("متن لازم است", R.color.mf_error)
             Toast.makeText(this, "ابتدا متن را وارد کنید", Toast.LENGTH_SHORT).show()
             return
         }
         val requestId = ++translationRequestId
-        translated.text = "در حال ارسال درخواست ترجمه…"
+        showTranslationMessage("در حال ارسال درخواست ترجمه…")
         morseOutput.text = "پس از دریافت ترجمه، کد مورس نمایش داده می‌شود."
         if (autoSaveCheckBox.isChecked) {
             appPreferences.edit().putString(KEY_INPUT, source)
