@@ -66,13 +66,14 @@ class MainActivity : Activity() {
     private var translationIsEditable = false
     private var updatingTranslationProgrammatically = false
     private var translationRequestId = 0
-    private val offlineTranslator by lazy {
+    private val offlineTranslatorDelegate = lazy {
         val options = TranslatorOptions.Builder()
             .setSourceLanguage(TranslateLanguage.PERSIAN)
             .setTargetLanguage(TranslateLanguage.ENGLISH)
             .build()
         Translation.getClient(options)
     }
+    private val offlineTranslator by offlineTranslatorDelegate
     private val morse = mapOf(
         'A' to ".-", 'B' to "-...", 'C' to "-.-.", 'D' to "-..", 'E' to ".",
         'F' to "..-.", 'G' to "--.", 'H' to "....", 'I' to "..", 'J' to ".---",
@@ -177,6 +178,10 @@ class MainActivity : Activity() {
                 if (requestId != translationRequestId) return@withContext
                 if (modelReady) {
                     translateOfflineAndEncode(source, requestId)
+                } else if (!hasUsableInternetConnection()) {
+                    showTranslationMessage("مدل ترجمه آفلاین هنوز دانلود نشده است. برای اولین دانلود به اینترنت Wi-Fi وصل شوید.")
+                    updateHomeStatus("مدل آفلاین نصب نیست", R.color.mf_error)
+                    Toast.makeText(this@MainActivity, "ابتدا مدل فارسی را با Wi-Fi دانلود کنید.", Toast.LENGTH_LONG).show()
                 } else {
                     AlertDialog.Builder(this@MainActivity)
                         .setTitle("حریم خصوصی ترجمه آنلاین")
@@ -203,8 +208,8 @@ class MainActivity : Activity() {
     }
 
     private fun downloadOfflineModels() {
-        if (!hasUsableInternetConnection()) {
-            Toast.makeText(this, "برای دانلود بسته زبان، اتصال اینترنت لازم است.", Toast.LENGTH_LONG).show()
+        if (!hasWifiConnection()) {
+            Toast.makeText(this, "برای دانلود مدل ترجمه، به Wi-Fi وصل شوید.", Toast.LENGTH_LONG).show()
             return
         }
         val button = findViewById<Button>(R.id.downloadOfflineModelButton)
@@ -219,7 +224,7 @@ class MainActivity : Activity() {
                     updateHomeStatus("ترجمه آفلاین آماده است", R.color.mf_success)
                     Toast.makeText(
                         this@MainActivity,
-                        "بسته‌های ترجمه فارسی و انگلیسی دانلود شدند. از این پس ترجمه آفلاین در دسترس است.",
+                        "مدل فارسی دانلود شد. از این پس ترجمه آفلاین در دسترس است.",
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -389,6 +394,15 @@ class MainActivity : Activity() {
             capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
+    private fun hasWifiConnection(): Boolean {
+        val connectivityManager =
+            getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val network = connectivityManager.activeNetwork ?: return false
+        val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+    }
+
     // Calls the online Persian-to-English translation service and validates its response.
     private fun requestMyMemoryTranslation(source: String): String {
         val query = URLEncoder.encode(source, "UTF-8")
@@ -500,7 +514,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        offlineTranslator.close()
+        if (offlineTranslatorDelegate.isInitialized()) offlineTranslator.close()
         super.onDestroy()
     }
 
