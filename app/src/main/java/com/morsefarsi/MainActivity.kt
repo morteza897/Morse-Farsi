@@ -17,6 +17,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.text.Editable
+import android.text.TextWatcher
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +36,8 @@ class MainActivity : Activity() {
     private lateinit var input: EditText
     private lateinit var translated: TextView
     private lateinit var morseOutput: TextView
+    private lateinit var characterCount: TextView
+    private val maxInputCharacters = 2000
     private var currentMorse = ""
     private val morse = mapOf(
         'A' to ".-", 'B' to "-...", 'C' to "-.-.", 'D' to "-..", 'E' to ".",
@@ -59,6 +63,15 @@ class MainActivity : Activity() {
         input = findViewById(R.id.messageInput)
         translated = findViewById(R.id.translatedText)
         morseOutput = findViewById(R.id.morseText)
+        characterCount = findViewById(R.id.inputCharacterCount)
+        updateCharacterCount(input.text.length)
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                updateCharacterCount(s?.length ?: 0)
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
 
         findViewById<Button>(R.id.translateButton).setOnClickListener {
             translateAndEncode()
@@ -69,6 +82,10 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.soundButton).setOnClickListener {
             sendWithSound()
         }
+    }
+
+    private fun updateCharacterCount(length: Int) {
+        characterCount.text = "$length از $maxInputCharacters نویسه"
     }
 
     private fun translateAndEncode() {
