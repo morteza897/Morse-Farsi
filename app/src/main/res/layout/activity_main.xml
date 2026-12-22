@@ -135,6 +135,17 @@
                 android:textColor="@color/mf_text_muted"
                 android:textSize="12sp" />
 
+            <CheckBox
+                android:id="@+id/autoSaveCheckBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:buttonTint="@color/mf_primary"
+                android:text="ذخیره خودکار متن‌ها و خروجی‌ها روی این دستگاه"
+                android:textColor="@color/mf_text_secondary"
+                android:textSize="13sp"
+                android:contentDescription="فعال یا غیرفعال کردن ذخیره خودکار متن‌ها و خروجی‌ها" />
+
             <Button
                 android:id="@+id/clearInputButton"
                 style="@style/MorseButton"
