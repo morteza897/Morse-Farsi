@@ -35,6 +35,7 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 class MainActivity : Activity() {
+    // Editable English translation is kept in sync with its Morse representation.
     companion object {
         private const val KEY_AUTO_SAVE = "auto_save_enabled"
         private const val KEY_INPUT = "saved_input"
