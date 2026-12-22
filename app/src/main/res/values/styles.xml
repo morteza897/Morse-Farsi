@@ -2,10 +2,36 @@
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#55D6BE</item>
-        <item name="android:windowBackground">#101820</item>
-        <item name="android:navigationBarColor">#101820</item>
-        <item name="android:statusBarColor">#101820</item>
+        <item name="android:colorAccent">@color/mf_primary</item>
+        <item name="android:colorPrimary">@color/mf_surface</item>
+        <item name="android:colorPrimaryDark">@color/mf_background</item>
+        <item name="android:windowBackground">@color/mf_background</item>
+        <item name="android:navigationBarColor">@color/mf_background</item>
+        <item name="android:statusBarColor">@color/mf_background</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:textColorPrimary">@color/mf_text_primary</item>
+        <item name="android:textColorSecondary">@color/mf_text_secondary</item>
+        <item name="android:buttonStyle">@style/MorseButton</item>
+        <item name="android:editTextStyle">@style/MorseEditText</item>
+    </style>
+
+    <style name="MorseButton" parent="@android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/bg_button_primary</item>
+        <item name="android:textColor">@color/mf_on_primary</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:minHeight">@dimen/mf_control_height</item>
+        <item name="android:paddingLeft">20dp</item>
+        <item name="android:paddingRight">20dp</item>
+        <item name="android:elevation">0dp</item>
+    </style>
+
+    <style name="MorseEditText" parent="@android:style/Widget.Material.EditText">
+        <item name="android:background">@drawable/bg_input_field</item>
+        <item name="android:textColor">@color/mf_text_primary</item>
+        <item name="android:textColorHint">@color/mf_text_muted</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:minHeight">@dimen/mf_control_height</item>
     </style>
 </resources>
