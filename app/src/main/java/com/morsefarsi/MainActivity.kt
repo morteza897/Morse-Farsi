@@ -55,58 +55,21 @@ class MainActivity : Activity() {
     }
 
     private fun buildUi() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(22, 24, 22, 20)
-            setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.mf_background))
-            layoutDirection = LinearLayout.LAYOUT_DIRECTION_RTL
-        }
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-        }
-        fun label(value: String, size: Float = 16f) = TextView(this).apply {
-            text = value
-            textSize = size
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mf_text_primary))
-            gravity = Gravity.CENTER
-            setPadding(4, 12, 4, 12)
-        }
-        fun button(value: String, action: () -> Unit) = Button(this).apply {
-            text = value
-            setOnClickListener { action() }
-        }
+        setContentView(R.layout.activity_main)
+        input = findViewById(R.id.messageInput)
+        translated = findViewById(R.id.translatedText)
+        morseOutput = findViewById(R.id.morseText)
 
-        content.addView(label("Morse Farsi", 28f))
-        content.addView(label("ترجمه فارسی به انگلیسی و تبدیل به کد مورس"))
-        input = EditText(this).apply {
-            hint = "متن فارسی را وارد کنید…"
-            textSize = 17f
-            minLines = 3
-            gravity = Gravity.TOP or Gravity.RIGHT
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mf_text_primary))
-            setHintTextColor(ContextCompat.getColor(this@MainActivity, R.color.mf_text_muted))
-            setPadding(14, 14, 14, 14)
-            setBackgroundResource(R.drawable.bg_input_field)
+        findViewById<Button>(R.id.translateButton).setOnClickListener {
+            translateAndEncode()
         }
-        content.addView(input, matchWrap())
-        content.addView(button("ترجمه و تبدیل به مورس") { translateAndEncode() })
-        translated = label("ترجمه انگلیسی اینجا نمایش داده می‌شود")
-        content.addView(translated)
-        morseOutput = label("کد مورس اینجا نمایش داده می‌شود", 18f)
-        content.addView(morseOutput)
-        content.addView(button("ارسال با فلش دوربین") { sendWithFlash() })
-        content.addView(button("ارسال با صدای بوق") { sendWithSound() })
-        content.addView(label("نکته: دریافت مورس از میکروفون و دوربین در نسخه بعدی اضافه می‌شود.", 13f))
-        scroll.addView(content)
-        root.addView(scroll)
-        setContentView(root)
+        findViewById<Button>(R.id.flashButton).setOnClickListener {
+            sendWithFlash()
+        }
+        findViewById<Button>(R.id.soundButton).setOnClickListener {
+            sendWithSound()
+        }
     }
-
-    private fun matchWrap() = LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-    )
 
     private fun translateAndEncode() {
         val source = input.text.toString().trim()
