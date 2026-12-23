@@ -358,6 +358,17 @@
                 android:text="ارسال با صدا" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/stopTransmissionButton"
+            style="@style/MorseButton"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/mf_control_height"
+            android:layout_marginTop="@dimen/mf_space_sm"
+            android:background="@drawable/bg_input_field"
+            android:enabled="false"
+            android:text="توقف ارسال"
+            android:contentDescription="متوقف کردن ارسال جاری مورس با فلش یا صدا" />
+
         <TextView
             android:id="@+id/flashSpeedValue"
             android:layout_width="match_parent"
