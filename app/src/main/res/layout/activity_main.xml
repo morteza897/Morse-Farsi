@@ -258,6 +258,16 @@
                 android:textColor="@color/mf_primary"
                 android:textDirection="ltr"
                 android:textSize="17sp" />
+
+            <Button
+                android:id="@+id/copyMorseButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:background="@drawable/bg_button_primary"
+                android:text="کپی کد مورس"
+                android:contentDescription="کپی کردن کد مورس استاندارد شامل نقطه و خط در کلیپ‌بورد" />
         </LinearLayout>
 
         <TextView
