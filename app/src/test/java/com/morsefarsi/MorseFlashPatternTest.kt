@@ -88,6 +88,41 @@ class MorseFlashPatternTest {
         MorseFlashPattern.fromMorse(".", 49)
     }
 
+    @Test
+    fun customDotAndDashDurationsAreAppliedIndependently() {
+        assertEquals(
+            listOf(
+                MorseFlashPattern.Interval(true, 120),
+                MorseFlashPattern.Interval(false, 180),
+                MorseFlashPattern.Interval(true, 840)
+            ),
+            MorseFlashPattern.fromMorse(".-", dotDurationMs = 120, dashDurationMs = 840, gapUnitMs = 180)
+        )
+    }
+
+    @Test
+    fun customSymbolDurationsKeepStandardLetterAndWordGaps() {
+        assertEquals(
+            listOf(
+                MorseFlashPattern.Interval(true, 100),
+                MorseFlashPattern.Interval(false, 300),
+                MorseFlashPattern.Interval(true, 600),
+                MorseFlashPattern.Interval(false, 700),
+                MorseFlashPattern.Interval(true, 600)
+            ),
+            MorseFlashPattern.fromMorse(". - / -", dotDurationMs = 100, dashDurationMs = 600, gapUnitMs = 100)
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsDotDurationOutsideSupportedRange() {
+        MorseFlashPattern.fromMorse(".", dotDurationMs = 49, dashDurationMs = 540)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsDashDurationOutsideSupportedRange() {
+        MorseFlashPattern.fromMorse("-", dotDurationMs = 180, dashDurationMs = 3001)
+    }
     @Test(expected = IllegalArgumentException::class)
     fun rejectsUnitDurationAboveSupportedRange() {
         MorseFlashPattern.fromMorse(".", 1001)
