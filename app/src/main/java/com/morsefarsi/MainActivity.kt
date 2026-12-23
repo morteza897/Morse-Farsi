@@ -445,18 +445,26 @@ class MainActivity : Activity() {
     }
 
     private fun sendWithSound() {
-        if (currentMorse.isBlank()) {
+        if (transmissionJob?.isActive == true) {
+            Toast.makeText(this, "یک ارسال در حال اجراست؛ ابتدا آن را متوقف کنید.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val morseToSend = currentMorse.trim()
+        if (morseToSend.isBlank()) {
             Toast.makeText(this, "ابتدا متن را به مورس تبدیل کنید", Toast.LENGTH_SHORT).show()
             return
         }
-        CoroutineScope(Dispatchers.Default).launch {
-            val sampleRate = 16000
-            val min = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-            val track = AudioTrack(AudioManager.STREAM_MUSIC, sampleRate, AudioFormat.CHANNEL_OUT_MONO,
-                AudioFormat.ENCODING_PCM_16BIT, maxOf(min, 2048), AudioTrack.MODE_STREAM)
+        setTransmissionRunning(true)
+        transmissionJob = CoroutineScope(Dispatchers.Default).launch {
+            var track: AudioTrack? = null
             try {
+                val sampleRate = 16000
+                val minBuffer = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                track = AudioTrack(AudioManager.STREAM_MUSIC, sampleRate, AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuffer, 2048), AudioTrack.MODE_STREAM)
                 track.play()
-                for (symbol in currentMorse) {
+                for (symbol in morseToSend) {
+                    if (!isActive) break
                     when (symbol) {
                         '.', '-' -> {
                             val duration = if (symbol == '.') 180 else 540
@@ -465,15 +473,27 @@ class MainActivity : Activity() {
                                 (sin(2.0 * PI * 760.0 * i / sampleRate) * 9000).toInt().toShort()
                             }
                             track.write(samples, 0, samples.size)
-                            track.write(ShortArray(sampleRate * 180 / 1000), 0, sampleRate * 180 / 1000)
+                            val gapSamples = ShortArray(sampleRate * 180 / 1000)
+                            track.write(gapSamples, 0, gapSamples.size)
                         }
-                        ' ' -> Thread.sleep(360)
-                        '/' -> Thread.sleep(900)
+                        ' ' -> delay(360)
+                        '/' -> delay(900)
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@MainActivity, "ارسال صوتی ناموفق بود", Toast.LENGTH_LONG).show()
+                }
             } finally {
-                track.stop()
-                track.release()
+                try { track?.pause() } catch (_: Exception) { }
+                try { track?.flush() } catch (_: Exception) { }
+                try { track?.release() } catch (_: Exception) { }
+                withContext(Dispatchers.Main) {
+                    setTransmissionRunning(false)
+                    transmissionJob = null
+                }
             }
         }
     }
