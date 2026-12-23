@@ -1,7 +1,6 @@
 package com.morsefarsi
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class InternationalMorseAlphabetTest {
