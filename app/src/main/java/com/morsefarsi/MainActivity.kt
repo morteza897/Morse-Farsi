@@ -53,19 +53,7 @@ class MainActivity : Activity() {
     private var translationIsEditable = false
     private var updatingTranslationProgrammatically = false
     private var translationRequestId = 0
-    private val morse = mapOf(
-        'A' to ".-", 'B' to "-...", 'C' to "-.-.", 'D' to "-..", 'E' to ".",
-        'F' to "..-.", 'G' to "--.", 'H' to "....", 'I' to "..", 'J' to ".---",
-        'K' to "-.-", 'L' to ".-..", 'M' to "--", 'N' to "-.", 'O' to "---",
-        'P' to ".--.", 'Q' to "--.-", 'R' to ".-.", 'S' to "...", 'T' to "-",
-        'U' to "..-", 'V' to "...-", 'W' to ".--", 'X' to "-..-", 'Y' to "-.--",
-        'Z' to "--..", '0' to "-----", '1' to ".----", '2' to "..---",
-        '3' to "...--", '4' to "....-", '5' to ".....", '6' to "-....",
-        '7' to "--...", '8' to "---..", '9' to "----.", '.' to ".-.-.-",
-        ',' to "--..--", '?' to "..--..", '!' to "-.-.--", '/' to "-..-.",
-        '-' to "-....-", '(' to "-.--.", ')' to "-.--.-", ':' to "---...",
-        ';' to "-.-.-.", '=' to "-...-", '+' to ".-.-.", '@' to ".--.-."
-    )
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -263,9 +251,7 @@ class MainActivity : Activity() {
         homeStatus.setTextColor(ContextCompat.getColor(this, colorRes))
     }
 
-    private fun encodeMorse(text: String): String = text.uppercase()
-        .map { char -> if (char.isWhitespace()) "/" else morse[char] ?: "" }
-        .filter { it.isNotEmpty() }.joinToString(" ")
+    private fun encodeMorse(text: String): String = InternationalMorse.encode(text)
 
     private fun sendWithFlash() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
