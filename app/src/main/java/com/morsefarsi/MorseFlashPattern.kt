@@ -8,9 +8,12 @@ package com.morsefarsi
 internal object MorseFlashPattern {
     internal data class Interval(val torchOn: Boolean, val durationMs: Int)
 
-    private const val UNIT_MS = 180
+    const val DEFAULT_UNIT_MS = 180
+    const val MIN_UNIT_MS = 50
+    const val MAX_UNIT_MS = 1000
 
-    fun fromMorse(morse: String): List<Interval> {
+    fun fromMorse(morse: String, unitMs: Int = DEFAULT_unitMs): List<Interval> {
+        require(unitMs in MIN_unitMs..MAX_unitMs) { "Morse unit duration must be between $MIN_unitMs and $MAX_unitMs ms" }
         val normalized = morse.trim()
         if (normalized.isEmpty()) return emptyList()
 
@@ -22,8 +25,8 @@ internal object MorseFlashPattern {
             letters.forEachIndexed { letterIndex, letter ->
                 letter.forEachIndexed { symbolIndex, symbol ->
                     val duration = when (symbol) {
-                        '.' -> UNIT_MS
-                        '-' -> UNIT_MS * 3
+                        '.' -> unitMs
+                        '-' -> unitMs * 3
                         else -> throw IllegalArgumentException("Unsupported Morse symbol: $symbol")
                     }
                     intervals += Interval(torchOn = true, durationMs = duration)
@@ -32,11 +35,11 @@ internal object MorseFlashPattern {
                     val isLastLetter = letterIndex == letters.lastIndex
                     val isLastWord = wordIndex == words.lastIndex
                     if (!isLastSymbol) {
-                        intervals += Interval(torchOn = false, durationMs = UNIT_MS)
+                        intervals += Interval(torchOn = false, durationMs = unitMs)
                     } else if (!isLastLetter) {
-                        intervals += Interval(torchOn = false, durationMs = UNIT_MS * 3)
+                        intervals += Interval(torchOn = false, durationMs = unitMs * 3)
                     } else if (!isLastWord) {
-                        intervals += Interval(torchOn = false, durationMs = UNIT_MS * 7)
+                        intervals += Interval(torchOn = false, durationMs = unitMs * 7)
                     }
                 }
             }
