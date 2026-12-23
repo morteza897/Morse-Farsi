@@ -286,32 +286,56 @@ class MainActivity : Activity() {
             Toast.makeText(this, "برای استفاده از فلش، مجوز دوربین را تأیید کنید و دوباره بزنید.", Toast.LENGTH_LONG).show()
             return
         }
-        if (currentMorse.isBlank()) {
-            Toast.makeText(this, "ابتدا متن را به مورس تبدیل کنید", Toast.LENGTH_SHORT).show(); return
+
+        val morseToSend = currentMorse.trim()
+        if (morseToSend.isEmpty()) {
+            Toast.makeText(this, "ابتدا متن را به مورس تبدیل کنید", Toast.LENGTH_SHORT).show()
+            return
         }
+
+        val intervals = try {
+            MorseFlashPattern.fromMorse(morseToSend)
+        } catch (_: IllegalArgumentException) {
+            Toast.makeText(this, "کد مورس شامل نشانه پشتیبانی‌نشده است.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (intervals.isEmpty()) {
+            Toast.makeText(this, "کد مورس معتبری برای ارسال وجود ندارد.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val manager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
-        val cameraId = manager.cameraIdList.firstOrNull { id ->
-            manager.getCameraCharacteristics(id).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+        val cameraId = try {
+            manager.cameraIdList.firstOrNull { id ->
+                manager.getCameraCharacteristics(id)
+                    .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            }
+        } catch (_: Exception) {
+            null
         }
         if (cameraId == null) {
-            Toast.makeText(this, "فلش دوربین در دسترس نیست", Toast.LENGTH_LONG).show(); return
+            Toast.makeText(this, "فلش دوربین در دسترس نیست", Toast.LENGTH_LONG).show()
+            return
         }
+
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                for (symbol in currentMorse) {
-                    when (symbol) {
-                        '.' -> { manager.setTorchMode(cameraId, true); Thread.sleep(180); manager.setTorchMode(cameraId, false); Thread.sleep(180) }
-                        '-' -> { manager.setTorchMode(cameraId, true); Thread.sleep(540); manager.setTorchMode(cameraId, false); Thread.sleep(180) }
-                        ' ' -> Thread.sleep(360)
-                        '/' -> Thread.sleep(900)
-                    }
+                intervals.forEach { interval ->
+                    manager.setTorchMode(cameraId, interval.torchOn)
+                    Thread.sleep(interval.durationMs.toLong())
                 }
+                manager.setTorchMode(cameraId, false)
             } catch (_: Exception) {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@MainActivity, "ارسال با فلش ناموفق بود", Toast.LENGTH_LONG).show()
                 }
             } finally {
-                try { manager.setTorchMode(cameraId, false) } catch (_: Exception) { }
+                // Always attempt to switch the torch off, including after camera errors.
+                try {
+                    manager.setTorchMode(cameraId, false)
+                } catch (_: Exception) {
+                    // Lifecycle-safe torch cleanup is handled in step 32.
+                }
             }
         }
     }
