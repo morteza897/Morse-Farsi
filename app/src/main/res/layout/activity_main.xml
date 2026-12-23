@@ -150,7 +150,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/mf_space_sm"
-                android:text="ترجمه آفلاین: با دانلود مدل رسمی زبان فارسی (مدل انگلیسی در ML Kit داخلی است)، متن روی گوشی ترجمه می‌شود و برای ترجمه آفلاین به سرور ارسال نمی‌شود. دانلود بسته‌ها با Wi-Fi انجام می‌شود. اگر بسته نصب نباشد، پیش از استفاده از ترجمه آنلاین و ارسال متن به MyMemory از شما تأیید گرفته می‌شود."
+                android:text="موتور ترجمه فارسی به انگلیسی و مدل هوش مصنوعی از ابتدا همراه برنامه هستند. متن فقط روی گوشی پردازش می‌شود و هیچ اتصال اینترنتی یا دانلود زبانی لازم نیست."
                 android:textColor="@color/mf_text_muted"
                 android:textSize="12sp"
                 android:lineSpacingExtra="2dp" />
