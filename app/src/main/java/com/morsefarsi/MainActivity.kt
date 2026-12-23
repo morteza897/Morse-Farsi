@@ -119,6 +119,19 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.soundButton).setOnClickListener {
             sendWithSound()
         }
+
+        findViewById<Button>(R.id.decodeMorseButton).setOnClickListener {
+            val encoded = findViewById<EditText>(R.id.morseInput).text.toString()
+            if (encoded.isBlank()) {
+                Toast.makeText(this, "ابتدا کد مورس را وارد کنید.", Toast.LENGTH_SHORT).show()
+            } else {
+                val decoded = InternationalMorseDecoder.decode(encoded)
+                findViewById<TextView>(R.id.decodedEnglishText).text = decoded
+                if (decoded.contains('�')) {
+                    Toast.makeText(this, "بعضی از کدها شناخته نشدند و با � مشخص شدند.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     // Re-translate the latest Persian input using the bundled, fully offline model.
