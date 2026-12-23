@@ -139,6 +139,7 @@ class MainActivity : Activity() {
         }
 
         configureFlashSpeedControl()
+        configureFlashSymbolDurations()
 
         findViewById<Button>(R.id.decodeMorseButton).setOnClickListener {
             val encoded = findViewById<EditText>(R.id.morseInput).text.toString()
@@ -317,6 +318,42 @@ class MainActivity : Activity() {
         })
     }
 
+    private fun configureFlashSymbolDurations() {
+        flashDotDurationMs = appPreferences.getInt(KEY_FLASH_DOT_MS, DEFAULT_FLASH_DOT_MS).coerceIn(50, 1000)
+        flashDashDurationMs = appPreferences.getInt(KEY_FLASH_DASH_MS, DEFAULT_FLASH_DASH_MS).coerceIn(50, 3000)
+        flashDotValue = findViewById(R.id.flashDotValue)
+        flashDashValue = findViewById(R.id.flashDashValue)
+        val dotSeekBar = findViewById<SeekBar>(R.id.flashDotSeekBar)
+        val dashSeekBar = findViewById<SeekBar>(R.id.flashDashSeekBar)
+        dotSeekBar.max = 950
+        dotSeekBar.progress = flashDotDurationMs - 50
+        dashSeekBar.max = 2950
+        dashSeekBar.progress = flashDashDurationMs - 50
+        updateFlashSymbolLabels()
+        dotSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                flashDotDurationMs = (progress + 50).coerceIn(50, 1000)
+                updateFlashSymbolLabels()
+                if (fromUser) appPreferences.edit().putInt(KEY_FLASH_DOT_MS, flashDotDurationMs).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+        dashSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                flashDashDurationMs = (progress + 50).coerceIn(50, 3000)
+                updateFlashSymbolLabels()
+                if (fromUser) appPreferences.edit().putInt(KEY_FLASH_DASH_MS, flashDashDurationMs).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+    }
+
+    private fun updateFlashSymbolLabels() {
+        flashDotValue.text = "مدت نقطه: $flashDotDurationMs میلی‌ثانیه"
+        flashDashValue.text = "مدت خط: $flashDashDurationMs میلی‌ثانیه"
+    }
     private fun updateFlashSpeedLabel() {
         flashSpeedValue.text = "مدت هر واحد مورس: $flashUnitDurationMs میلی‌ثانیه"
     }
