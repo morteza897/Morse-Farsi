@@ -33,3 +33,7 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Downloaded build-time native engine and bundled translation assets
+/app/libs/*.aar
+/app/src/main/assets/fa-en/
