@@ -12,8 +12,8 @@ internal object MorseFlashPattern {
     const val MIN_UNIT_MS = 50
     const val MAX_UNIT_MS = 1000
 
-    fun fromMorse(morse: String, unitMs: Int = DEFAULT_unitMs): List<Interval> {
-        require(unitMs in MIN_unitMs..MAX_unitMs) { "Morse unit duration must be between $MIN_unitMs and $MAX_unitMs ms" }
+    fun fromMorse(morse: String, unitMs: Int = DEFAULT_UNIT_MS): List<Interval> {
+        require(unitMs in MIN_UNIT_MS..MAX_UNIT_MS) { "Morse unit duration must be between $MIN_UNIT_MS and $MAX_UNIT_MS ms" }
         val normalized = morse.trim()
         if (normalized.isEmpty()) return emptyList()
 
