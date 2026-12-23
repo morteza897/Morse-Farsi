@@ -18,6 +18,7 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import android.text.Editable
@@ -38,6 +39,10 @@ class MainActivity : Activity() {
         private const val KEY_INPUT = "saved_input"
         private const val KEY_TRANSLATED = "saved_translation"
         private const val KEY_MORSE = "saved_morse"
+        private const val KEY_FLASH_UNIT_MS = "flash_unit_duration_ms"
+        private const val DEFAULT_FLASH_UNIT_MS = 180
+        private const val MIN_FLASH_UNIT_MS = 50
+        private const val MAX_FLASH_UNIT_MS = 1000
     }
 
     private lateinit var input: EditText
@@ -50,6 +55,8 @@ class MainActivity : Activity() {
     private val appPreferences by lazy { getSharedPreferences("morse_farsi_preferences", Context.MODE_PRIVATE) }
     private val maxInputCharacters = 2000
     private var currentMorse = ""
+    private var flashUnitDurationMs = DEFAULT_FLASH_UNIT_MS
+    private lateinit var flashSpeedValue: TextView
     private var translationIsEditable = false
     private var updatingTranslationProgrammatically = false
     private var translationRequestId = 0
@@ -122,6 +129,8 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.soundButton).setOnClickListener {
             sendWithSound()
         }
+
+        configureFlashSpeedControl()
 
         findViewById<Button>(R.id.decodeMorseButton).setOnClickListener {
             val encoded = findViewById<EditText>(R.id.morseInput).text.toString()
@@ -280,6 +289,30 @@ class MainActivity : Activity() {
 
     private fun encodeMorse(text: String): String = InternationalMorse.encode(text)
 
+
+    private fun configureFlashSpeedControl() {
+        flashUnitDurationMs = appPreferences.getInt(KEY_FLASH_UNIT_MS, DEFAULT_FLASH_UNIT_MS)
+            .coerceIn(MIN_FLASH_UNIT_MS, MAX_FLASH_UNIT_MS)
+        flashSpeedValue = findViewById(R.id.flashSpeedValue)
+        val speedSeekBar = findViewById<SeekBar>(R.id.flashSpeedSeekBar)
+        speedSeekBar.max = MAX_FLASH_UNIT_MS - MIN_FLASH_UNIT_MS
+        speedSeekBar.progress = flashUnitDurationMs - MIN_FLASH_UNIT_MS
+        updateFlashSpeedLabel()
+        speedSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                flashUnitDurationMs = (progress + MIN_FLASH_UNIT_MS).coerceIn(MIN_FLASH_UNIT_MS, MAX_FLASH_UNIT_MS)
+                updateFlashSpeedLabel()
+                if (fromUser) appPreferences.edit().putInt(KEY_FLASH_UNIT_MS, flashUnitDurationMs).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+    }
+
+    private fun updateFlashSpeedLabel() {
+        flashSpeedValue.text = "مدت هر واحد مورس: $flashUnitDurationMs میلی‌ثانیه"
+    }
+
     private fun sendWithFlash() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 41)
@@ -294,7 +327,7 @@ class MainActivity : Activity() {
         }
 
         val intervals = try {
-            MorseFlashPattern.fromMorse(morseToSend)
+            MorseFlashPattern.fromMorse(morseToSend, flashUnitDurationMs)
         } catch (_: IllegalArgumentException) {
             Toast.makeText(this, "کد مورس شامل نشانه پشتیبانی‌نشده است.", Toast.LENGTH_LONG).show()
             return
