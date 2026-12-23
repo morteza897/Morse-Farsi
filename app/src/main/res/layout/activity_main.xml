@@ -264,6 +264,61 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/mf_space_xl"
+            android:text="تبدیل مورس به متن انگلیسی"
+            android:textColor="@color/mf_text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_md"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="@dimen/mf_space_lg">
+
+            <EditText
+                android:id="@+id/morseInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_input_field"
+                android:gravity="top|start"
+                android:hint="کد مورس را وارد کنید؛ بین حروف فاصله و بین کلمات / بگذارید"
+                android:inputType="textMultiLine|textNoSuggestions"
+                android:minHeight="88dp"
+                android:padding="12dp"
+                android:textColor="@color/mf_text_primary"
+                android:textColorHint="@color/mf_text_muted"
+                android:textDirection="ltr"
+                android:textAlignment="viewStart"
+                android:fontFamily="monospace"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/decodeMorseButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:text="تبدیل مورس به انگلیسی" />
+
+            <TextView
+                android:id="@+id/decodedEnglishText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:background="@drawable/bg_input_field"
+                android:padding="14dp"
+                android:text="متن انگلیسی رمزگشایی‌شده اینجا نمایش داده می‌شود."
+                android:textColor="@color/mf_text_primary"
+                android:textDirection="ltr"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_xl"
             android:text="روش ارسال"
             android:textColor="@color/mf_text_primary"
             android:textSize="18sp"
