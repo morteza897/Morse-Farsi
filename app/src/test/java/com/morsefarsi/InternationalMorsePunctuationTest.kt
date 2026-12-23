@@ -52,12 +52,12 @@ class InternationalMorsePunctuationTest {
 
     @Test
     fun normalizesTypographicPunctuationToInternationalAsciiForms() {
-        assertEquals(".-.-.- --..-- ..--.. -.-.-- ---... -.-.-.", InternationalMorse.encode("。 ， ？ ！ ： ；"))
-        assertEquals(".----. .----. .-..-. .-..-. -....-", InternationalMorse.encode("’ ‘ “ ” —"))
+        assertEquals(".-.-.- --..-- ..--.. -.-.-- ---... -.-.-.", InternationalMorse.encode("。，？！：；"))
+        assertEquals(".----. .----. .-..-. .-..-. -....-", InternationalMorse.encode("’‘“”—"))
     }
 
     @Test
     fun normalizesFullWidthSlashAndBackslashToSlash() {
-        assertEquals("-..-. -..-.", InternationalMorse.encode("／ \\"))
+        assertEquals("-..-. -..-.", InternationalMorse.encode("／\\"))
     }
 }
