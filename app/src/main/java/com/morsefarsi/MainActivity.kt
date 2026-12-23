@@ -147,7 +147,7 @@ class MainActivity : Activity() {
             copyTranslatedText()
         }
         findViewById<Button>(R.id.retranslateButton).setOnClickListener {
-            confirmTranslationPrivacy()
+            retranslateCurrentInput()
         }
         findViewById<Button>(R.id.flashButton).setOnClickListener {
             sendWithFlash()
@@ -155,6 +155,18 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.soundButton).setOnClickListener {
             sendWithSound()
         }
+    }
+
+    // Re-translate the latest Persian input, not the previously displayed English result.
+    // confirmTranslationPrivacy() also advances the request ID so older responses cannot overwrite it.
+    private fun retranslateCurrentInput() {
+        if (input.text.toString().trim().isEmpty()) {
+            Toast.makeText(this, "برای ترجمه مجدد، ابتدا متن فارسی را وارد کنید.", Toast.LENGTH_SHORT).show()
+            input.requestFocus()
+            return
+        }
+        updateHomeStatus("آماده‌سازی ترجمه مجدد…", R.color.mf_primary)
+        confirmTranslationPrivacy()
     }
 
     // Prefer fully on-device translation; ask consent before sending text to MyMemory.
