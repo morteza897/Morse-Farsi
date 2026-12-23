@@ -25,8 +25,12 @@ import android.text.Editable
 import android.text.TextWatcher
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
@@ -68,6 +72,8 @@ class MainActivity : Activity() {
     private var translationIsEditable = false
     private var updatingTranslationProgrammatically = false
     private var translationRequestId = 0
+    private var transmissionJob: Job? = null
+    private lateinit var stopTransmissionButton: Button
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -134,6 +140,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.flashButton).setOnClickListener {
             sendWithFlash()
         }
+        stopTransmissionButton = findViewById(R.id.stopTransmissionButton)
+        stopTransmissionButton.isEnabled = false
+        stopTransmissionButton.setOnClickListener { stopTransmission() }
         findViewById<Button>(R.id.soundButton).setOnClickListener {
             sendWithSound()
         }
@@ -358,19 +367,34 @@ class MainActivity : Activity() {
         flashSpeedValue.text = "مدت هر واحد مورس: $flashUnitDurationMs میلی‌ثانیه"
     }
 
+    private fun setTransmissionRunning(running: Boolean) {
+        stopTransmissionButton.isEnabled = running
+        findViewById<Button>(R.id.flashButton).isEnabled = !running
+        findViewById<Button>(R.id.soundButton).isEnabled = !running
+    }
+
+    private fun stopTransmission() {
+        if (transmissionJob?.isActive == true) {
+            transmissionJob?.cancel()
+            Toast.makeText(this, "درخواست توقف ارسال ثبت شد.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun sendWithFlash() {
+        if (transmissionJob?.isActive == true) {
+            Toast.makeText(this, "یک ارسال در حال اجراست؛ ابتدا آن را متوقف کنید.", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 41)
             Toast.makeText(this, "برای استفاده از فلش، مجوز دوربین را تأیید کنید و دوباره بزنید.", Toast.LENGTH_LONG).show()
             return
         }
-
         val morseToSend = currentMorse.trim()
         if (morseToSend.isEmpty()) {
             Toast.makeText(this, "ابتدا متن را به مورس تبدیل کنید", Toast.LENGTH_SHORT).show()
             return
         }
-
         val intervals = try {
             MorseFlashPattern.fromMorse(morseToSend, flashDotDurationMs, flashDashDurationMs, flashUnitDurationMs)
         } catch (_: IllegalArgumentException) {
@@ -381,38 +405,36 @@ class MainActivity : Activity() {
             Toast.makeText(this, "کد مورس معتبری برای ارسال وجود ندارد.", Toast.LENGTH_SHORT).show()
             return
         }
-
         val manager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
         val cameraId = try {
             manager.cameraIdList.firstOrNull { id ->
                 manager.getCameraCharacteristics(id)
                     .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
             }
-        } catch (_: Exception) {
-            null
-        }
+        } catch (_: Exception) { null }
         if (cameraId == null) {
             Toast.makeText(this, "فلش دوربین در دسترس نیست", Toast.LENGTH_LONG).show()
             return
         }
-
-        CoroutineScope(Dispatchers.Default).launch {
+        setTransmissionRunning(true)
+        transmissionJob = CoroutineScope(Dispatchers.Default).launch {
             try {
-                intervals.forEach { interval ->
+                for (interval in intervals) {
+                    if (!isActive) break
                     manager.setTorchMode(cameraId, interval.torchOn)
-                    Thread.sleep(interval.durationMs.toLong())
+                    delay(interval.durationMs.toLong())
                 }
-                manager.setTorchMode(cameraId, false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@MainActivity, "ارسال با فلش ناموفق بود", Toast.LENGTH_LONG).show()
                 }
             } finally {
-                // Always attempt to switch the torch off, including after camera errors.
-                try {
-                    manager.setTorchMode(cameraId, false)
-                } catch (_: Exception) {
-                    // Lifecycle-safe torch cleanup is handled in step 32.
+                try { manager.setTorchMode(cameraId, false) } catch (_: Exception) { }
+                withContext(Dispatchers.Main) {
+                    setTransmissionRunning(false)
+                    transmissionJob = null
                 }
             }
         }
