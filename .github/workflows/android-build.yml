@@ -33,4 +33,4 @@ jobs:
         run: bash scripts/prepare-offline-translation.sh
 
       - name: Compile Android app using Gradle Wrapper (without packaging APK)
-        run: ./gradlew --no-daemon :app:compileDebugKotlin :app:compileDebugJavaWithJavac
+        run: ./gradlew --no-daemon :app:compileDebugKotlin :app:compileDebugJavaWithJavac :app:testDebugUnitTest
