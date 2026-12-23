@@ -379,6 +379,46 @@
             android:thumbTint="@color/mf_primary" />
 
         <TextView
+            android:id="@+id/flashDotValue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_md"
+            android:text="مدت نقطه: ۱۸۰ میلی‌ثانیه"
+            android:textColor="@color/mf_text_secondary"
+            android:textSize="14sp"
+            android:contentDescription="مدت روشن ماندن فلش برای ارسال نقطه مورس" />
+
+        <SeekBar
+            android:id="@+id/flashDotSeekBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="950"
+            android:progress="130"
+            android:contentDescription="تنظیم مدت نقطه از ۵۰ تا ۱۰۰۰ میلی‌ثانیه"
+            android:progressTint="@color/mf_primary"
+            android:thumbTint="@color/mf_primary" />
+
+        <TextView
+            android:id="@+id/flashDashValue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_sm"
+            android:text="مدت خط: ۵۴۰ میلی‌ثانیه"
+            android:textColor="@color/mf_text_secondary"
+            android:textSize="14sp"
+            android:contentDescription="مدت روشن ماندن فلش برای ارسال خط مورس" />
+
+        <SeekBar
+            android:id="@+id/flashDashSeekBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="2950"
+            android:progress="490"
+            android:contentDescription="تنظیم مدت خط از ۵۰ تا ۳۰۰۰ میلی‌ثانیه"
+            android:progressTint="@color/mf_primary"
+            android:thumbTint="@color/mf_primary" />
+
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/mf_space_lg"
