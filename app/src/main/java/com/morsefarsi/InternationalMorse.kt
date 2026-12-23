@@ -59,6 +59,9 @@ object InternationalMorse {
     /** Exposes a read-only snapshot for validation and future receive/decode features. */
     fun supportedCharacters(): Set<Char> = codes.keys.toSet()
 
+    /** Internal immutable-by-copy view used by the reverse decoder. */
+    internal fun allCodes(): Map<Char, String> = codes.toMap()
+
     private fun normalize(text: String): String = buildString(text.length) {
         for (character in text.uppercase()) {
             append(
