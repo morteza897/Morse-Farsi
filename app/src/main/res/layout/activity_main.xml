@@ -41,6 +41,25 @@
                 android:paddingStart="@dimen/mf_space_md">
 
                 <TextView
+            android:id="@+id/flashSpeedValue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_md"
+            android:text="مدت هر واحد مورس: ۱۸۰ میلی‌ثانیه"
+            android:textColor="@color/mf_text_secondary"
+            android:textSize="14sp"
+            android:contentDescription="مقدار سرعت ارسال فلش؛ مدت هر واحد زمانی مورس" />
+
+        <SeekBar
+            android:id="@+id/flashSpeedSeekBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="950"
+            android:progress="130"
+            android:contentDescription="تنظیم سرعت چشمک‌زدن فلش دوربین از ۵۰ تا ۱۰۰۰ میلی‌ثانیه برای هر واحد مورس"
+            android:progressTint="@color/mf_primary"
+            android:thumbTint="@color/mf_primary" />
+        <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Morse Farsi"
