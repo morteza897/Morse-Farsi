@@ -75,6 +75,7 @@ class MainActivity : Activity() {
     private var translationRequestId = 0
     private var transmissionJob: Job? = null
     private lateinit var stopTransmissionButton: Button
+    private lateinit var transmissionStatus: TextView
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -142,6 +143,8 @@ class MainActivity : Activity() {
             sendWithFlash()
         }
         stopTransmissionButton = findViewById(R.id.stopTransmissionButton)
+        transmissionStatus = findViewById(R.id.transmissionStatus)
+        updateTransmissionStatus("آماده ارسال", R.color.mf_text_secondary)
         stopTransmissionButton.isEnabled = false
         stopTransmissionButton.setOnClickListener { stopTransmission() }
         findViewById<Button>(R.id.soundButton).setOnClickListener {
@@ -368,6 +371,11 @@ class MainActivity : Activity() {
         flashSpeedValue.text = "مدت هر واحد مورس: $flashUnitDurationMs میلی‌ثانیه"
     }
 
+    private fun updateTransmissionStatus(message: String, colorRes: Int) {
+        transmissionStatus.text = message
+        transmissionStatus.setTextColor(ContextCompat.getColor(this, colorRes))
+    }
+
     private fun setTransmissionRunning(running: Boolean) {
         stopTransmissionButton.isEnabled = running
         findViewById<Button>(R.id.flashButton).isEnabled = !running
@@ -377,6 +385,7 @@ class MainActivity : Activity() {
     private fun stopTransmission() {
         if (transmissionJob?.isActive == true) {
             transmissionJob?.cancel()
+            updateTransmissionStatus("در حال توقف ارسال…", R.color.mf_error)
             Toast.makeText(this, "درخواست توقف ارسال ثبت شد.", Toast.LENGTH_SHORT).show()
         }
     }
@@ -418,23 +427,36 @@ class MainActivity : Activity() {
             return
         }
         setTransmissionRunning(true)
+        updateTransmissionStatus("در حال ارسال با فلش…", R.color.mf_primary)
         transmissionJob = CoroutineScope(Dispatchers.Default).launch {
+            var completed = false
+            var failed = false
             try {
-                for (interval in intervals) {
+                for ((index, interval) in intervals.withIndex()) {
                     if (!isActive) break
+                    withContext(Dispatchers.Main) {
+                        updateTransmissionStatus("ارسال با فلش: بخش \${index + 1} از \${intervals.size}", R.color.mf_primary)
+                    }
                     manager.setTorchMode(cameraId, interval.torchOn)
                     delay(interval.durationMs.toLong())
                 }
+                completed = isActive
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                withContext(Dispatchers.Main) {
+                failed = true
+                withContext(NonCancellable + Dispatchers.Main) {
+                    updateTransmissionStatus("خطا در ارسال با فلش", R.color.mf_error)
                     Toast.makeText(this@MainActivity, "ارسال با فلش ناموفق بود", Toast.LENGTH_LONG).show()
                 }
             } finally {
                 try { manager.setTorchMode(cameraId, false) } catch (_: Exception) { }
                 withContext(NonCancellable + Dispatchers.Main) {
                     setTransmissionRunning(false)
+                    updateTransmissionStatus(
+                        if (completed) "ارسال با فلش کامل شد" else if (failed) "خطا در ارسال با فلش" else "ارسال با فلش متوقف شد",
+                        if (completed) R.color.mf_success else R.color.mf_error
+                    )
                     transmissionJob = null
                 }
             }
@@ -456,16 +478,22 @@ class MainActivity : Activity() {
             return
         }
         setTransmissionRunning(true)
+        updateTransmissionStatus("در حال ارسال صوتی…", R.color.mf_primary)
         transmissionJob = CoroutineScope(Dispatchers.Default).launch {
             var track: AudioTrack? = null
+            var completed = false
+            var failed = false
             try {
                 val sampleRate = 16000
                 val minBuffer = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
                 track = AudioTrack(AudioManager.STREAM_MUSIC, sampleRate, AudioFormat.CHANNEL_OUT_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuffer, 2048), AudioTrack.MODE_STREAM)
                 track.play()
-                for (symbol in morseToSend) {
+                for ((index, symbol) in morseToSend.withIndex()) {
                     if (!isActive) break
+                    withContext(Dispatchers.Main) {
+                        updateTransmissionStatus("ارسال صوتی: نویسه \${index + 1} از \${morseToSend.length}", R.color.mf_primary)
+                    }
                     when (symbol) {
                         '.', '-' -> {
                             val duration = if (symbol == '.') 180 else 540
@@ -481,18 +509,25 @@ class MainActivity : Activity() {
                         '/' -> delay(900)
                     }
                 }
+                completed = isActive
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                withContext(Dispatchers.Main) {
+                failed = true
+                withContext(NonCancellable + Dispatchers.Main) {
+                    updateTransmissionStatus("خطا در ارسال صوتی", R.color.mf_error)
                     Toast.makeText(this@MainActivity, "ارسال صوتی ناموفق بود", Toast.LENGTH_LONG).show()
                 }
             } finally {
                 try { track?.pause() } catch (_: Exception) { }
                 try { track?.flush() } catch (_: Exception) { }
                 try { track?.release() } catch (_: Exception) { }
-                withContext(Dispatchers.Main) {
+                withContext(NonCancellable + Dispatchers.Main) {
                     setTransmissionRunning(false)
+                    updateTransmissionStatus(
+                        if (completed) "ارسال صوتی کامل شد" else if (failed) "خطا در ارسال صوتی" else "ارسال صوتی متوقف شد",
+                        if (completed) R.color.mf_success else R.color.mf_error
+                    )
                     transmissionJob = null
                 }
             }
