@@ -70,7 +70,7 @@ class MainActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 if (!translationIsEditable || updatingTranslationProgrammatically) return
                 currentMorse = encodeMorse(s?.toString().orEmpty())
-                morseOutput.text = currentMorse.ifEmpty { "برای این متن کد مورس پشتیبانی‌شده‌ای پیدا نشد." }
+                morseOutput.text = MorseDisplay.format(currentMorse).ifEmpty { "برای این متن کد مورس پشتیبانی‌شده‌ای پیدا نشد." }
                 if (autoSaveCheckBox.isChecked) saveCurrentState()
             }
             override fun afterTextChanged(s: Editable?) = Unit
@@ -172,7 +172,7 @@ class MainActivity : Activity() {
         translated.hint = "برای اصلاح ترجمه انگلیسی، متن را ویرایش کنید."
         translationIsEditable = true
         currentMorse = encodeMorse(english)
-        morseOutput.text = currentMorse.ifEmpty { "برای این متن کد مورس پشتیبانی‌شده‌ای پیدا نشد." }
+        morseOutput.text = MorseDisplay.format(currentMorse).ifEmpty { "برای این متن کد مورس پشتیبانی‌شده‌ای پیدا نشد." }
         updateHomeStatus(status, R.color.mf_success)
         saveCurrentState()
     }
@@ -232,7 +232,7 @@ class MainActivity : Activity() {
         }
         if (savedMorse.isNotEmpty()) {
             currentMorse = savedMorse
-            morseOutput.text = savedMorse
+            morseOutput.text = MorseDisplay.format(savedMorse)
             updateHomeStatus("خروجی ذخیره‌شده بازیابی شد", R.color.mf_success)
         }
     }
