@@ -40,7 +40,11 @@ class MainActivity : Activity() {
         private const val KEY_TRANSLATED = "saved_translation"
         private const val KEY_MORSE = "saved_morse"
         private const val KEY_FLASH_UNIT_MS = "flash_unit_duration_ms"
+        private const val KEY_FLASH_DOT_MS = "flash_dot_duration_ms"
+        private const val KEY_FLASH_DASH_MS = "flash_dash_duration_ms"
         private const val DEFAULT_FLASH_UNIT_MS = 180
+        private const val DEFAULT_FLASH_DOT_MS = 180
+        private const val DEFAULT_FLASH_DASH_MS = 540
         private const val MIN_FLASH_UNIT_MS = 50
         private const val MAX_FLASH_UNIT_MS = 1000
     }
@@ -57,6 +61,10 @@ class MainActivity : Activity() {
     private var currentMorse = ""
     private var flashUnitDurationMs = DEFAULT_FLASH_UNIT_MS
     private lateinit var flashSpeedValue: TextView
+    private lateinit var flashDotValue: TextView
+    private lateinit var flashDashValue: TextView
+    private var flashDotDurationMs = DEFAULT_FLASH_DOT_MS
+    private var flashDashDurationMs = DEFAULT_FLASH_DASH_MS
     private var translationIsEditable = false
     private var updatingTranslationProgrammatically = false
     private var translationRequestId = 0
@@ -327,7 +335,7 @@ class MainActivity : Activity() {
         }
 
         val intervals = try {
-            MorseFlashPattern.fromMorse(morseToSend, flashUnitDurationMs)
+            MorseFlashPattern.fromMorse(morseToSend, flashDotDurationMs, flashDashDurationMs, flashUnitDurationMs)
         } catch (_: IllegalArgumentException) {
             Toast.makeText(this, "کد مورس شامل نشانه پشتیبانی‌نشده است.", Toast.LENGTH_LONG).show()
             return
