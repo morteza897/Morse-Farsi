@@ -3,11 +3,15 @@ package com.morsefarsi
 /**
  * International Morse Code (ITU-R M.1677-1) encoder.
  *
- * A single space separates encoded characters and "/" separates words.
- * Unsupported characters are omitted; supported punctuation is encoded
- * using the internationally standardized patterns.
+ * One space separates encoded characters; " / " separates input words.
+ * Any run of whitespace is treated as one word boundary. Punctuation is
+ * encoded like every other supported character and keeps its position.
+ * Unsupported non-whitespace characters are omitted.
  */
 object InternationalMorse {
+    private const val CHARACTER_SEPARATOR = " "
+    private const val WORD_SEPARATOR = " / "
+
     private val codes: Map<Char, String> = mapOf(
         'A' to ".-",       'B' to "-...",     'C' to "-.-.",     'D' to "-..",
         'E' to ".",        'F' to "..-.",     'G' to "--.",      'H' to "....",
@@ -28,17 +32,28 @@ object InternationalMorse {
         '$' to "...-..-",  ';' to "-.-.-."
     )
 
-    /** Returns the standard Morse representation of supported text. */
+    /** Encodes text while preserving normalized character and word spacing. */
     fun encode(text: String): String {
-        return normalize(text)
-            .split(Regex("\\s+"))
-            .filter { it.isNotEmpty() }
-            .map { word ->
-                word.mapNotNull { character -> codes[character] }
-                    .joinToString(" ")
+        val encodedWords = mutableListOf<String>()
+        val currentWord = mutableListOf<String>()
+
+        fun finishWord() {
+            if (currentWord.isNotEmpty()) {
+                encodedWords += currentWord.joinToString(CHARACTER_SEPARATOR)
+                currentWord.clear()
             }
-            .filter { it.isNotEmpty() }
-            .joinToString(" / ")
+        }
+
+        for (character in normalize(text)) {
+            if (character.isWhitespace()) {
+                finishWord()
+            } else {
+                codes[character]?.let(currentWord::add)
+            }
+        }
+        finishWord()
+
+        return encodedWords.joinToString(WORD_SEPARATOR)
     }
 
     /** Exposes a read-only snapshot for validation and future receive/decode features. */
