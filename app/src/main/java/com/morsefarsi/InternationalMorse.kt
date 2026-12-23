@@ -30,23 +30,15 @@ object InternationalMorse {
 
     /** Returns the standard Morse representation of supported text. */
     fun encode(text: String): String {
-        val normalized = normalize(text)
-        return buildString {
-            var previousWasWhitespace = true
-            for (character in normalized) {
-                if (character.isWhitespace()) {
-                    if (isNotEmpty() && last() != '/') append(" /")
-                    previousWasWhitespace = true
-                    continue
-                }
-                val code = codes[character]
-                if (code != null) {
-                    if (isNotEmpty() && last() != '/') append(' ')
-                    append(code)
-                    previousWasWhitespace = false
-                }
+        return normalize(text)
+            .split(Regex("\\s+"))
+            .filter { it.isNotEmpty() }
+            .map { word ->
+                word.mapNotNull { character -> codes[character] }
+                    .joinToString(" ")
             }
-        }
+            .filter { it.isNotEmpty() }
+            .joinToString(" / ")
     }
 
     /** Exposes a read-only snapshot for validation and future receive/decode features. */
