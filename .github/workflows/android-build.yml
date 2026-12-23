@@ -29,5 +29,8 @@ jobs:
       - name: Install Android SDK 35
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Prepare bundled offline translation engine and Persian model
+        run: bash scripts/prepare-offline-translation.sh
+
       - name: Compile Android app using Gradle Wrapper (without packaging APK)
         run: ./gradlew --no-daemon :app:compileDebugKotlin :app:compileDebugJavaWithJavac
