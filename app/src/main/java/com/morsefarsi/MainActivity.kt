@@ -110,6 +110,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.copyTranslationButton).setOnClickListener {
             copyTranslatedText()
         }
+        findViewById<Button>(R.id.copyMorseButton).setOnClickListener {
+            copyMorseCode()
+        }
         findViewById<Button>(R.id.retranslateButton).setOnClickListener {
             retranslateCurrentInput()
         }
@@ -217,6 +220,17 @@ class MainActivity : Activity() {
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("Morse Farsi translation", textToCopy))
         Toast.makeText(this, "متن ترجمه‌شده کپی شد.", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun copyMorseCode() {
+        val codeToCopy = currentMorse.trim()
+        if (codeToCopy.isEmpty()) {
+            Toast.makeText(this, "ابتدا یک متن را به کد مورس تبدیل کنید.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Morse Farsi code", codeToCopy))
+        Toast.makeText(this, "کد مورس استاندارد کپی شد.", Toast.LENGTH_SHORT).show()
     }
 
     private fun showTranslationMessage(message: String) {
