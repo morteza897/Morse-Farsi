@@ -156,8 +156,106 @@ class MainActivity : Activity() {
         buildUi()
     }
 
+
+    /**
+     * Keeps the home screen calm by showing one feature group at a time.
+     * All original views stay in the layout; this only reorganizes their containers.
+     */
+    private fun setupSectionNavigation() {
+        val scroll = findViewById<ScrollView>(R.id.homeScroll)
+        val content = scroll.getChildAt(0) as? LinearLayout ?: return
+        val sectionHeadings = listOf(
+            "پیامت را به مورس تبدیل کن",
+            "تبدیل سریع متن انگلیسی به مورس",
+            "روش ارسال",
+            "دریافت مورس با میکروفون",
+            "جدول کامل الفبای مورس",
+            "تاریخچه پیام‌ها"
+        )
+        val sectionNames = listOf("ترجمه", "تبدیل سریع", "ارسال", "دریافت", "آموزش", "پیام‌های من")
+        val starts = sectionHeadings.map { heading ->
+            (0 until content.childCount).firstOrNull { index ->
+                val child = content.getChildAt(index)
+                child is TextView && child.text.toString().trim() == heading
+            } ?: -1
+        }
+        if (starts.any { it < 0 } || starts != starts.sorted() || starts.toSet().size != starts.size) return
+
+        val sections = arrayOfNulls<LinearLayout>(sectionHeadings.size)
+        for (sectionIndex in sectionHeadings.indices.reversed()) {
+            val start = starts[sectionIndex]
+            val end = if (sectionIndex == starts.lastIndex) content.childCount else starts[sectionIndex + 1]
+            val container = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                visibility = View.GONE
+            }
+            for (childIndex in start until end) {
+                val child = content.getChildAt(start)
+                content.removeViewAt(start)
+                container.addView(child)
+            }
+            content.addView(container, start)
+            sections[sectionIndex] = container
+        }
+
+        val navigation = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(0, dp(12), 0, dp(12))
+        }
+        val navTitle = TextView(this).apply {
+            text = "از کدام بخش می‌خواهی استفاده کنی؟"
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(0xff26364a.toInt())
+            gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(4), dp(4), dp(8))
+        }
+        navigation.addView(navTitle)
+        val buttons = ArrayList<Button>()
+        for (rowStart in sectionNames.indices step 3) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+            }
+            for (index in rowStart until minOf(rowStart + 3, sectionNames.size)) {
+                val button = Button(this).apply {
+                    text = sectionNames[index]
+                    textSize = 12f
+                    isAllCaps = false
+                    minHeight = dp(48)
+                    setPadding(dp(4), 0, dp(4), 0)
+                    layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply {
+                        setMargins(dp(3), dp(3), dp(3), dp(3))
+                    }
+                    setOnClickListener {
+                        sections.forEachIndexed { section, view ->
+                            view?.visibility = if (section == index) View.VISIBLE else View.GONE
+                        }
+                        buttons.forEachIndexed { buttonIndex, item ->
+                            item.alpha = if (buttonIndex == index) 1f else 0.72f
+                        }
+                        scroll.smoothScrollTo(0, 0)
+                    }
+                }
+                buttons.add(button)
+                row.addView(button)
+            }
+            navigation.addView(row)
+        }
+        content.addView(navigation, 1)
+        sections.forEachIndexed { index, section ->
+            section?.visibility = if (index == 0) View.VISIBLE else View.GONE
+        }
+        buttons.forEachIndexed { index, button -> button.alpha = if (index == 0) 1f else 0.72f }
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
     private fun buildUi() {
         setContentView(R.layout.activity_main)
+        setupSectionNavigation()
         applySavedTheme()
         input = findViewById(R.id.messageInput)
         translated = findViewById(R.id.translatedText)
