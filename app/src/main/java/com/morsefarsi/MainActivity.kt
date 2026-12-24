@@ -408,37 +408,11 @@ class MainActivity : Activity() {
         }
     }
 
-    private data class ThemePalette(
-        val background: Int,
-        val surface: Int,
-        val surfaceInput: Int,
-        val primary: Int,
-        val onPrimary: Int,
-        val textPrimary: Int,
-        val textSecondary: Int,
-        val textMuted: Int,
-        val outline: Int,
-        val success: Int,
-        val error: Int
-    )
-
-    private fun currentThemePalette(): ThemePalette {
+        private fun currentThemePalette(): MorseThemePalette {
         val light = MorseThemeMode.fromPreference(
             appPreferences.getString(KEY_THEME_MODE, MorseThemeMode.DARK.preferenceValue)
         ) == MorseThemeMode.LIGHT
-        return if (light) ThemePalette(
-            Color.rgb(243, 247, 249),
-            Color.WHITE,
-            Color.rgb(234, 241, 244),
-            Color.rgb(8, 127, 115),
-            Color.WHITE,
-            Color.rgb(23, 35, 45),
-            Color.rgb(76, 92, 104),
-            Color.rgb(113, 128, 140),
-            Color.rgb(210, 221, 227),
-            Color.rgb(22, 134, 93),
-            Color.rgb(200, 61, 74)
-        ) else ThemePalette(
+        return if (light) MorseThemePalettes.light() else MorseThemePalette(
             ContextCompat.getColor(this, R.color.mf_background),
             ContextCompat.getColor(this, R.color.mf_surface),
             ContextCompat.getColor(this, R.color.mf_surface_input),
@@ -473,7 +447,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun applyThemeToTree(view: View, palette: ThemePalette) {
+    private fun applyThemeToTree(view: View, palette: MorseThemePalette) {
         val background = view.background?.constantState
         val card = ContextCompat.getDrawable(this, R.drawable.bg_card)?.constantState
         val inputField = ContextCompat.getDrawable(this, R.drawable.bg_input_field)?.constantState
