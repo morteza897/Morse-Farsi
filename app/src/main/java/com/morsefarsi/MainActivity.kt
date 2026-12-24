@@ -477,6 +477,17 @@ class MainActivity : Activity() {
             Toast.makeText(this, "ابتدا متن را به مورس تبدیل کنید", Toast.LENGTH_SHORT).show()
             return
         }
+        val segments = try {
+            MorseSoundPattern.fromMorse(morseToSend)
+        } catch (_: IllegalArgumentException) {
+            Toast.makeText(this, "کد مورس شامل نشانه پشتیبانی‌نشده است.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (segments.isEmpty()) {
+            Toast.makeText(this, "کد مورس معتبری برای پخش وجود ندارد.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         setTransmissionRunning(true)
         updateTransmissionStatus("در حال ارسال صوتی…", R.color.mf_primary)
         transmissionJob = CoroutineScope(Dispatchers.Default).launch {
@@ -485,28 +496,55 @@ class MainActivity : Activity() {
             var failed = false
             try {
                 val sampleRate = 16000
-                val minBuffer = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-                track = AudioTrack(AudioManager.STREAM_MUSIC, sampleRate, AudioFormat.CHANNEL_OUT_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuffer, 2048), AudioTrack.MODE_STREAM)
+                val minBuffer = AudioTrack.getMinBufferSize(
+                    sampleRate,
+                    AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT
+                )
+                if (minBuffer <= 0) throw IllegalStateException("Audio output is unavailable")
+                track = AudioTrack(
+                    AudioManager.STREAM_MUSIC,
+                    sampleRate,
+                    AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    maxOf(minBuffer, 2048),
+                    AudioTrack.MODE_STREAM
+                )
+                if (track.state != AudioTrack.STATE_INITIALIZED) {
+                    throw IllegalStateException("AudioTrack initialization failed")
+                }
                 track.play()
-                for ((index, symbol) in morseToSend.withIndex()) {
+
+                val chunkSize = 1024
+                for ((index, segment) in segments.withIndex()) {
                     if (!isActive) break
                     withContext(Dispatchers.Main) {
-                        updateTransmissionStatus("ارسال صوتی: نویسه ${index + 1} از ${morseToSend.length}", R.color.mf_primary)
+                        updateTransmissionStatus(
+                            "ارسال صوتی: بخش ${index + 1} از ${segments.size}",
+                            R.color.mf_primary
+                        )
                     }
-                    when (symbol) {
-                        '.', '-' -> {
-                            val duration = if (symbol == '.') 180 else 540
-                            val count = sampleRate * duration / 1000
-                            val samples = ShortArray(count) { i ->
-                                (sin(2.0 * PI * 760.0 * i / sampleRate) * 9000).toInt().toShort()
+                    var remainingSamples = sampleRate * segment.durationMs / 1000
+                    var sampleOffset = 0
+                    while (remainingSamples > 0 && isActive) {
+                        val count = minOf(chunkSize, remainingSamples)
+                        val samples = ShortArray(count) { sampleIndex ->
+                            if (segment.toneOn) {
+                                (sin(2.0 * PI * 760.0 * (sampleOffset + sampleIndex) / sampleRate) * 9000)
+                                    .toInt().toShort()
+                            } else {
+                                0
                             }
-                            track.write(samples, 0, samples.size)
-                            val gapSamples = ShortArray(sampleRate * 180 / 1000)
-                            track.write(gapSamples, 0, gapSamples.size)
                         }
-                        ' ' -> delay(360)
-                        '/' -> delay(900)
+                        var written = 0
+                        while (written < count && isActive) {
+                            val result = track.write(samples, written, count - written)
+                            if (result < 0) throw IllegalStateException("Audio output write failed: $result")
+                            if (result == 0) delay(2)
+                            else written += result
+                        }
+                        sampleOffset += count
+                        remainingSamples -= count
                     }
                 }
                 completed = isActive
