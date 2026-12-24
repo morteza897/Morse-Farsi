@@ -14,7 +14,7 @@ class MorseReceptionDecoderTest {
     @Test
     fun decodesCompletedWordAndKeepsWordBoundary() {
         assertEquals("ET", MorseReceptionDecoder.decodeCompleted(". - "))
-        assertEquals("E T", MorseReceptionDecoder.decodeCompleted(". / "))
+        assertEquals("E T", MorseReceptionDecoder.decodeCompleted(". / - "))
     }
 
     @Test
