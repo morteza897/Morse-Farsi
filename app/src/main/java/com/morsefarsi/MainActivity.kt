@@ -221,7 +221,7 @@ class MainActivity : Activity() {
                         ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
                     ).apply { setMargins(0, 0, 0, dp(12)) }
                     setOnClickListener {
-                        this@apply.visibility = View.GONE
+                        (it.parent as? View)?.visibility = View.GONE
                         navigationVisibility(true)
                         scroll.smoothScrollTo(0, 0)
                     }
