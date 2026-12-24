@@ -2,6 +2,7 @@ package com.morsefarsi
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.ClipData
@@ -237,6 +238,7 @@ class MainActivity : Activity() {
         configureMorseTrainingControls()
         configureMorseAlphabetTable()
         configureQuickEnglishConversion()
+        findViewById<Button>(R.id.settingsButton).setOnClickListener { showSettingsDialog() }
 
         findViewById<Button>(R.id.decodeMorseButton).setOnClickListener {
             val encoded = findViewById<EditText>(R.id.morseInput).text.toString()
@@ -250,6 +252,146 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun showSettingsDialog() {
+        val density = resources.displayMetrics.density
+        fun dp(value: Int): Int = (value * density).toInt()
+        val resetActions = mutableListOf<() -> Unit>()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+        }
+        fun section(title: String, description: String? = null) {
+            val heading = TextView(this).apply {
+                text = title
+                textSize = 16f
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mf_primary))
+                setPadding(0, dp(14), 0, dp(4))
+            }
+            content.addView(heading)
+            if (description != null) {
+                content.addView(TextView(this).apply {
+                    text = description
+                    textSize = 12f
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mf_text_secondary))
+                })
+            }
+        }
+        fun addSlider(
+            title: String,
+            minimum: Int,
+            maximum: Int,
+            current: Int,
+            onChanged: (Int) -> Unit
+        ) {
+            val label = TextView(this).apply {
+                text = "$title: $current"
+                textSize = 13f
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.mf_text_primary))
+                setPadding(0, dp(10), 0, 0)
+            }
+            content.addView(label)
+            val slider = SeekBar(this).apply {
+                max = maximum - minimum
+                progress = (current - minimum).coerceIn(0, max)
+            }
+            content.addView(slider, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42)
+            ))
+            slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val value = minimum + progress
+                    label.text = "$title: $value"
+                    onChanged(value)
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+            })
+            resetActions.add { slider.progress = (currentDefault(title) - minimum).coerceIn(0, maximum - minimum) }
+        }
+
+        section("عمومی", "تنظیمات روی همین گوشی ذخیره می‌شوند.")
+        val saveCheck = CheckBox(this).apply {
+            text = "ذخیره خودکار متن‌ها و خروجی‌ها"
+            isChecked = autoSaveCheckBox.isChecked
+        }
+        content.addView(saveCheck)
+        saveCheck.setOnCheckedChangeListener { _, checked -> autoSaveCheckBox.isChecked = checked }
+        val repeatCheck = CheckBox(this).apply {
+            text = "تکرار خودکار ارسال مورس"
+            isChecked = autoRepeatCheckBox.isChecked
+        }
+        content.addView(repeatCheck)
+        repeatCheck.setOnCheckedChangeListener { _, checked -> autoRepeatCheckBox.isChecked = checked }
+
+        section("ارسال با فلش", "مدت‌ها بر حسب میلی‌ثانیه هستند.")
+        addSlider("سرعت هر واحد مورس", 50, 1000, flashUnitDurationMs) { value ->
+            findViewById<SeekBar>(R.id.flashSpeedSeekBar).progress = value - 50
+            appPreferences.edit().putInt(KEY_FLASH_UNIT_MS, value).apply()
+        }
+        addSlider("مدت نقطه", 50, 1000, flashDotDurationMs) { value ->
+            findViewById<SeekBar>(R.id.flashDotSeekBar).progress = value - 50
+            appPreferences.edit().putInt(KEY_FLASH_DOT_MS, value).apply()
+        }
+        addSlider("مدت خط", 50, 3000, flashDashDurationMs) { value ->
+            findViewById<SeekBar>(R.id.flashDashSeekBar).progress = value - 50
+            appPreferences.edit().putInt(KEY_FLASH_DASH_MS, value).apply()
+        }
+
+        section("ارسال با صدا", "فرکانس بر حسب هرتز و بلندی صدا بر حسب درصد است.")
+        addSlider("فرکانس بوق", MorseSoundSettings.MIN_FREQUENCY_HZ,
+            MorseSoundSettings.MAX_FREQUENCY_HZ, soundFrequencyHz) { value ->
+            findViewById<SeekBar>(R.id.soundFrequencySeekBar).progress =
+                value - MorseSoundSettings.MIN_FREQUENCY_HZ
+            appPreferences.edit().putInt(KEY_SOUND_FREQUENCY_HZ, value).apply()
+        }
+        addSlider("بلندی بوق", MorseSoundSettings.MIN_VOLUME_PERCENT,
+            MorseSoundSettings.MAX_VOLUME_PERCENT, soundVolumePercent) { value ->
+            findViewById<SeekBar>(R.id.soundVolumeSeekBar).progress = value
+            appPreferences.edit().putInt(KEY_SOUND_VOLUME_PERCENT, value).apply()
+        }
+
+        section("دریافت مورس", "حساسیت بیشتر، صداها یا نورهای ضعیف‌تری را تشخیص می‌دهد.")
+        addSlider("حساسیت میکروفون", 1, 10, audioSensitivity) { value ->
+            findViewById<SeekBar>(R.id.audioSensitivitySeekBar).progress = value - 1
+            appPreferences.edit().putInt(KEY_AUDIO_SENSITIVITY, value).apply()
+        }
+        addSlider("حساسیت دوربین", 1, 10, cameraLightSensitivity) { value ->
+            findViewById<SeekBar>(R.id.cameraLightSensitivitySeekBar).progress = value - 1
+            appPreferences.edit().putInt(KEY_CAMERA_LIGHT_SENSITIVITY, value).apply()
+        }
+
+        section("حریم خصوصی", "ترجمه و تبدیل مورس به‌صورت آفلاین روی دستگاه انجام می‌شود. هیچ متن یا تنظیمی برای پردازش به سرور ارسال نمی‌شود.")
+        val resetButton = Button(this).apply {
+            text = "بازگردانی تنظیمات به حالت پیش‌فرض"
+            setOnClickListener {
+                resetActions.forEach { it() }
+                saveCheck.isChecked = true
+                repeatCheck.isChecked = false
+                Toast.makeText(this@MainActivity, "تنظیمات پیش‌فرض بازیابی شد.", Toast.LENGTH_SHORT).show()
+            }
+        }
+        content.addView(resetButton)
+        val scroll = ScrollView(this).apply {
+            addView(content)
+            isFillViewport = true
+        }
+        AlertDialog.Builder(this)
+            .setTitle("تنظیمات Morse Farsi")
+            .setView(scroll)
+            .setPositiveButton("بستن", null)
+            .show()
+    }
+
+    private fun currentDefault(title: String): Int = when (title) {
+        "سرعت هر واحد مورس" -> DEFAULT_FLASH_UNIT_MS
+        "مدت نقطه" -> DEFAULT_FLASH_DOT_MS
+        "مدت خط" -> DEFAULT_FLASH_DASH_MS
+        "فرکانس بوق" -> DEFAULT_SOUND_FREQUENCY_HZ
+        "بلندی بوق" -> DEFAULT_SOUND_VOLUME_PERCENT
+        "حساسیت میکروفون", "حساسیت دوربین" -> 5
+        else -> 0
     }
 
     private fun configureQuickEnglishConversion() {
