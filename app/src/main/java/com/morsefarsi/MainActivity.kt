@@ -54,6 +54,7 @@ class MainActivity : Activity() {
         private const val MAX_FLASH_UNIT_MS = 1000
         private const val KEY_SOUND_FREQUENCY_HZ = "sound_frequency_hz"
         private const val KEY_SOUND_VOLUME_PERCENT = "sound_volume_percent"
+        private const val KEY_AUTO_REPEAT = "auto_repeat_transmission"
         private const val DEFAULT_SOUND_FREQUENCY_HZ = 760
         private const val DEFAULT_SOUND_VOLUME_PERCENT = 70
     }
@@ -84,6 +85,7 @@ class MainActivity : Activity() {
     private var transmissionJob: Job? = null
     private lateinit var stopTransmissionButton: Button
     private lateinit var transmissionStatus: TextView
+    private lateinit var autoRepeatCheckBox: CheckBox
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -151,6 +153,9 @@ class MainActivity : Activity() {
             sendWithFlash()
         }
         stopTransmissionButton = findViewById(R.id.stopTransmissionButton)
+        autoRepeatCheckBox = findViewById(R.id.autoRepeatCheckBox)
+        autoRepeatCheckBox.isChecked = appPreferences.getBoolean(KEY_AUTO_REPEAT, false)
+        autoRepeatCheckBox.setOnCheckedChangeListener { _, enabled -> appPreferences.edit().putBoolean(KEY_AUTO_REPEAT, enabled).apply() }
         transmissionStatus = findViewById(R.id.transmissionStatus)
         updateTransmissionStatus("آماده ارسال", R.color.mf_text_secondary)
         stopTransmissionButton.isEnabled = false
@@ -458,6 +463,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "ابتدا متن را به مورس تبدیل کنید", Toast.LENGTH_SHORT).show()
             return
         }
+        val repeatEnabled = autoRepeatCheckBox.isChecked
         val intervals = try {
             MorseFlashPattern.fromMorse(morseToSend, flashDotDurationMs, flashDashDurationMs, flashUnitDurationMs)
         } catch (_: IllegalArgumentException) {
@@ -485,14 +491,20 @@ class MainActivity : Activity() {
             var completed = false
             var failed = false
             try {
-                for ((index, interval) in intervals.withIndex()) {
+                var pass = 0
+                do {
+                    pass++
+                    for ((index, interval) in intervals.withIndex()) {
                     if (!isActive) break
                     withContext(Dispatchers.Main) {
                         updateTransmissionStatus("ارسال با فلش: بخش ${index + 1} از ${intervals.size}", R.color.mf_primary)
                     }
                     manager.setTorchMode(cameraId, interval.torchOn)
                     delay(interval.durationMs.toLong())
-                }
+                    }
+                    manager.setTorchMode(cameraId, false)
+                    if (isActive && repeatEnabled) delay(MorseRepeatSettings.messageGapMs(flashUnitDurationMs).toLong())
+                } while (isActive && repeatEnabled)
                 completed = isActive
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -530,6 +542,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "ابتدا متن را به مورس تبدیل کنید", Toast.LENGTH_SHORT).show()
             return
         }
+        val repeatEnabled = autoRepeatCheckBox.isChecked
         val segments = try {
             MorseSoundPattern.fromMorse(morseToSend)
         } catch (_: IllegalArgumentException) {
@@ -572,7 +585,10 @@ class MainActivity : Activity() {
                 track.play()
 
                 val chunkSize = 1024
-                for ((index, segment) in segments.withIndex()) {
+                var pass = 0
+                do {
+                    pass++
+                    for ((index, segment) in segments.withIndex()) {
                     if (!isActive) break
                     withContext(Dispatchers.Main) {
                         updateTransmissionStatus(
@@ -602,7 +618,9 @@ class MainActivity : Activity() {
                         sampleOffset += count
                         remainingSamples -= count
                     }
-                }
+                    }
+                    if (isActive && repeatEnabled) delay(MorseRepeatSettings.messageGapMs(MorseSoundPattern.DEFAULT_UNIT_MS).toLong())
+                } while (isActive && repeatEnabled)
                 completed = isActive
             } catch (cancelled: CancellationException) {
                 throw cancelled
