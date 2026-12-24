@@ -135,6 +135,17 @@
                 android:textColor="@color/mf_text_muted"
                 android:textSize="12sp" />
 
+            <Button
+                android:id="@+id/pasteClipboardButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_sm"
+                android:background="@drawable/bg_input_field"
+                android:text="خواندن متن کپی‌شده و تبدیل به مورس"
+                android:textColor="@color/mf_text_secondary"
+                android:contentDescription="خواندن متن از کلیپ‌بورد همین دستگاه و آماده‌سازی آفلاین برای ارسال مورس" />
+
             <CheckBox
                 android:id="@+id/autoSaveCheckBox"
                 android:layout_width="match_parent"
