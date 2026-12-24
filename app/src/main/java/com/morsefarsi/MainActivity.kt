@@ -54,6 +54,7 @@ class MainActivity : Activity() {
     // Editable English translation is kept in sync with its Morse representation.
     companion object {
         private const val KEY_AUTO_SAVE = "auto_save_enabled"
+        private const val KEY_MESSAGE_HISTORY = "message_history"
         private const val KEY_INPUT = "saved_input"
         private const val KEY_TRANSLATED = "saved_translation"
         private const val KEY_MORSE = "saved_morse"
@@ -84,6 +85,8 @@ class MainActivity : Activity() {
     private lateinit var autoSaveCheckBox: CheckBox
     // Local preferences keep the user's text and generated output between app launches.
     private val appPreferences by lazy { getSharedPreferences("morse_farsi_preferences", Context.MODE_PRIVATE) }
+    private val messageHistory = MorseMessageHistory()
+    private lateinit var messageHistoryView: TextView
     private val maxInputCharacters = 2000
     private var currentMorse = ""
     private var flashUnitDurationMs = DEFAULT_FLASH_UNIT_MS
@@ -218,6 +221,7 @@ class MainActivity : Activity() {
         configureSoundControls()
         configureAudioReceptionControls()
         configureCameraReceptionControls()
+        configureMessageHistory()
 
         findViewById<Button>(R.id.decodeMorseButton).setOnClickListener {
             val encoded = findViewById<EditText>(R.id.morseInput).text.toString()
@@ -286,6 +290,7 @@ class MainActivity : Activity() {
         currentMorse = encodeMorse(english)
         morseOutput.text = MorseDisplay.format(currentMorse).ifEmpty { "برای این متن کد مورس پشتیبانی‌شده‌ای پیدا نشد." }
         updateHomeStatus(status, R.color.mf_success)
+        addMessageToHistory("ارسالی", english, currentMorse)
         saveCurrentState()
     }
 
@@ -367,6 +372,41 @@ class MainActivity : Activity() {
             .putString(KEY_TRANSLATED, translated.text.toString())
             .putString(KEY_MORSE, currentMorse)
             .apply()
+    }
+
+
+    private fun configureMessageHistory() {
+        messageHistoryView = findViewById(R.id.messageHistoryText)
+        refreshMessageHistory()
+        findViewById<Button>(R.id.clearMessageHistoryButton).setOnClickListener {
+            appPreferences.edit().remove(KEY_MESSAGE_HISTORY).apply()
+            refreshMessageHistory()
+            Toast.makeText(this, "تاریخچه پیام‌ها پاک شد.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun addMessageToHistory(direction: String, text: String, morse: String) {
+        val current = messageHistory.decode(appPreferences.getString(KEY_MESSAGE_HISTORY, null))
+        val updated = messageHistory.add(
+            current,
+            MorseMessageHistory.Entry(direction, text.trim(), morse.trim(), System.currentTimeMillis())
+        )
+        appPreferences.edit().putString(KEY_MESSAGE_HISTORY, messageHistory.encode(updated)).apply()
+        if (::messageHistoryView.isInitialized) refreshMessageHistory()
+    }
+
+    private fun refreshMessageHistory() {
+        val entries = messageHistory.decode(appPreferences.getString(KEY_MESSAGE_HISTORY, null))
+        messageHistoryView.text = if (entries.isEmpty()) {
+            "هنوز پیامی در تاریخچه ثبت نشده است."
+        } else {
+            entries.joinToString("\\n\\n") { entry ->
+                val time = java.text.DateFormat.getDateTimeInstance(
+                    java.text.DateFormat.SHORT, java.text.DateFormat.SHORT
+                ).format(java.util.Date(entry.timestampMs))
+                entry.direction + " • " + time + "\\n" + entry.text + "\\nمورس: " + entry.morse
+            }
+        }
     }
 
     private fun updateHomeStatus(message: String, colorRes: Int) {
