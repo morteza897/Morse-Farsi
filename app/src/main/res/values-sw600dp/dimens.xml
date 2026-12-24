@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="mf_screen_horizontal_padding">28dp</dimen>
+    <dimen name="mf_content_side_margin">24dp</dimen>
+    <dimen name="mf_space_xl">28dp</dimen>
+    <dimen name="mf_space_2xl">36dp</dimen>
+</resources>
