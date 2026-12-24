@@ -93,6 +93,7 @@ class MainActivity : Activity() {
     private val favoritesManager = MorseFavorites()
     private val maxInputCharacters = 2000
     private var currentMorse = ""
+    private var trainingIndex = 0
     private var flashUnitDurationMs = DEFAULT_FLASH_UNIT_MS
     private lateinit var flashSpeedValue: TextView
     private lateinit var flashDotValue: TextView
@@ -233,6 +234,7 @@ class MainActivity : Activity() {
         configureAudioReceptionControls()
         configureCameraReceptionControls()
         configureMessageHistory()
+        configureMorseTrainingControls()
 
         findViewById<Button>(R.id.decodeMorseButton).setOnClickListener {
             val encoded = findViewById<EditText>(R.id.morseInput).text.toString()
@@ -246,6 +248,44 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun configureMorseTrainingControls() {
+        val lesson = findViewById<TextView>(R.id.morseTrainingLesson)
+        val prompt = findViewById<TextView>(R.id.morseTrainingPrompt)
+        val answer = findViewById<EditText>(R.id.morseTrainingAnswer)
+        val result = findViewById<TextView>(R.id.morseTrainingResult)
+        val progress = findViewById<TextView>(R.id.morseTrainingProgress)
+
+        fun showCard() {
+            val card = MorseTraining.card(trainingIndex)
+            lesson.text = MorseTraining.lesson(trainingIndex)
+            prompt.text = "این کد مورس مربوط به کدام حرف یا عدد است؟\\n\\n" + card.code
+            progress.text = "تمرین " + (trainingIndex + 1) + " از " + MorseTraining.size()
+            answer.text.clear()
+            result.text = "پاسخت را وارد کن و دکمه بررسی را بزن."
+        }
+
+        findViewById<Button>(R.id.checkMorseTrainingButton).setOnClickListener {
+            val value = answer.text.toString()
+            if (value.isBlank()) {
+                Toast.makeText(this, "ابتدا پاسخ را وارد کن.", Toast.LENGTH_SHORT).show()
+            } else if (MorseTraining.check(trainingIndex, value)) {
+                result.text = "آفرین! پاسخ درست است. ✓"
+                addMessageToHistory("تمرین", value.trim().uppercase(), MorseTraining.card(trainingIndex).code)
+            } else {
+                result.text = "پاسخ درست نیست؛ دوباره تلاش کن. راهنما: " + MorseTraining.card(trainingIndex).hint
+            }
+        }
+        findViewById<Button>(R.id.nextMorseTrainingButton).setOnClickListener {
+            trainingIndex = (trainingIndex + 1) % MorseTraining.size()
+            showCard()
+        }
+        findViewById<Button>(R.id.showMorseTrainingAnswerButton).setOnClickListener {
+            val card = MorseTraining.card(trainingIndex)
+            result.text = "پاسخ: " + card.character + " — " + card.code
+        }
+        showCard()
     }
 
     // Re-translate the latest Persian input using the bundled, fully offline model.
