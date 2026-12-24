@@ -202,43 +202,6 @@ class MainActivity : Activity() {
             Triple("🎓  آموزش مورس", "الفبا، راهنما و تمرین مرحله‌ای", listOf(4)),
             Triple("🗂  پیام‌های من", "تاریخچه و پیام‌های ذخیره‌شده روی گوشی", listOf(5))
         )
-        val pages = groups.map { group ->
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-                visibility = View.GONE
-                val back = Button(this@MainActivity).apply {
-                    text = "←  بازگشت به صفحه اصلی"
-                    isAllCaps = false
-                    textSize = 14f
-                    setTextColor(0xffeafff2.toInt())
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        cornerRadius = dp(14).toFloat()
-                        setColor(0xff17251f.toInt())
-                        setStroke(dp(1), 0xff294638.toInt())
-                    }
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, dp(52)
-                    ).apply { setMargins(0, 0, 0, dp(12)) }
-                    setOnClickListener {
-                        (it.parent as? View)?.visibility = View.GONE
-                        navigationVisibility(true)
-                        scroll.smoothScrollTo(0, 0)
-                    }
-                }
-                addView(back)
-                group.third.forEach { sectionIndex ->
-                    sections[sectionIndex]?.let { section ->
-                        (section.parent as? ViewGroup)?.removeView(section)
-                        addView(section)
-                    }
-                }
-            }
-        }
-
-        // Remove the old crowded header; the launcher below replaces it.
-        while (content.childCount > 0) content.removeViewAt(0)
-
         val navigation = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -248,7 +211,7 @@ class MainActivity : Activity() {
         val brand = TextView(this).apply {
             text = "Morse Farsi"
             textSize = 36f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
             setTextColor(0xffeafff2.toInt())
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(12), dp(8), dp(8))
@@ -263,6 +226,29 @@ class MainActivity : Activity() {
         navigation.addView(brand)
         navigation.addView(subtitle)
 
+        val groupedSections = groups.map { group ->
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                visibility = View.GONE
+                val back = Button(this@MainActivity).apply {
+                    text = "←  بازگشت به صفحه اصلی"
+                    isAllCaps = false
+                    setOnClickListener {
+                        this@apply.visibility = View.GONE
+                        navigation.visibility = View.VISIBLE
+                        scroll.smoothScrollTo(0, 0)
+                    }
+                }
+                addView(back)
+                group.third.forEach { index ->
+                    sections[index]?.let { section ->
+                        (section.parent as? ViewGroup)?.removeView(section)
+                        addView(section)
+                    }
+                }
+            }
+        }
         groups.forEachIndexed { index, group ->
             val button = Button(this).apply {
                 text = group.first
@@ -272,7 +258,7 @@ class MainActivity : Activity() {
                 setTextColor(0xffeafff2.toInt())
                 minHeight = dp(78)
                 setPadding(dp(16), dp(12), dp(16), dp(12))
-                background = android.graphics.drawable.GradientDrawable().apply {
+                background = GradientDrawable().apply {
                     cornerRadius = dp(20).toFloat()
                     setColor(if (index == 0) 0xff123b2b.toInt() else 0xff101c18.toInt())
                     setStroke(dp(1), if (index == 0) 0xff35e889.toInt() else 0xff294638.toInt())
@@ -282,7 +268,7 @@ class MainActivity : Activity() {
                 ).apply { setMargins(dp(2), dp(7), dp(2), dp(7)) }
                 setOnClickListener {
                     navigation.visibility = View.GONE
-                    pages.forEachIndexed { pageIndex, page ->
+                    groupedSections.forEachIndexed { pageIndex, page ->
                         page.visibility = if (pageIndex == index) View.VISIBLE else View.GONE
                     }
                     scroll.smoothScrollTo(0, 0)
@@ -290,9 +276,9 @@ class MainActivity : Activity() {
             }
             navigation.addView(button)
         }
-
+        while (content.childCount > 0) content.removeViewAt(0)
         content.addView(navigation)
-        pages.forEach { content.addView(it) }
+        groupedSections.forEach { content.addView(it) }
     }
 
     private fun navigationVisibility(visible: Boolean) {
