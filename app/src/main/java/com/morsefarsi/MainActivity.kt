@@ -133,6 +133,7 @@ class MainActivity : Activity() {
     private lateinit var cameraMorseText: TextView
     private lateinit var cameraDecodedText: TextView
     private lateinit var cameraLiveResult: TextView
+    private var lastCameraHistoryText = ""
     private val cameraMorseBuffer = CameraMorseReceptionBuffer()
     private var cameraLightSensitivity = DEFAULT_CAMERA_LIGHT_SENSITIVITY
     private var cameraLightDetector = CameraLightStateDetector()
@@ -854,6 +855,7 @@ class MainActivity : Activity() {
                             cameraPulseDetector.reset()
                             cameraGapDetector.reset()
                             cameraMorseBuffer.clear()
+                            lastCameraHistoryText = ""
                             cameraMorseText.text = "در انتظار دریافت نور مورس…"
                             cameraDecodedText.text = "در انتظار دریافت پیام… "
                             cameraLiveResult.text = CameraLiveReceptionResult.format("", "")
@@ -943,6 +945,10 @@ class MainActivity : Activity() {
             }
             cameraMorseText.text = receivedMorse.ifEmpty { "در انتظار دریافت نور مورس…" }
             cameraDecodedText.text = decodedText.ifEmpty { "هنوز حرف کاملی دریافت نشده است." }
+            if (decodedText.isNotBlank() && decodedText != lastCameraHistoryText) {
+                addMessageToHistory("دریافتی", decodedText, receivedMorse)
+                lastCameraHistoryText = decodedText
+            }
             cameraLiveResult.text = CameraLiveReceptionResult.format(receivedMorse, decodedText)
             cameraLightStatus.text = buildString {
                 append("وضعیت نور: $lightLabel  •  روشنایی مرکز تصویر: $brightness از ۲۵۵")
@@ -1081,6 +1087,7 @@ class MainActivity : Activity() {
                 // 256-sample frames provide ~16 ms timing resolution at 16 kHz.
                 val samples = ShortArray(256)
                 val liveMorseBuffer = MorseLiveBuffer()
+                var lastSavedAudioText = ""
                 withContext(Dispatchers.Main) {
                     liveMorseText.text = "در انتظار دریافت کد مورس…"
                     liveDecodedText.text = "در انتظار دریافت مورس…"
@@ -1173,6 +1180,10 @@ class MainActivity : Activity() {
                         liveMorseText.text = liveMorseBuffer.text().ifEmpty { "در انتظار دریافت کد مورس…" }
                         val decodedLiveText = MorseReceptionDecoder.decodeCompleted(liveMorseBuffer.text())
                         liveDecodedText.text = decodedLiveText.ifEmpty { "هنوز حرف کاملی دریافت نشده است." }
+                        if (decodedLiveText.isNotBlank() && decodedLiveText != lastSavedAudioText) {
+                            addMessageToHistory("دریافتی", decodedLiveText, liveMorseBuffer.text())
+                            lastSavedAudioText = decodedLiveText
+                        }
                         audioReceptionStatus.text = when {
                             toneDetected -> "بوق مورس شناسایی شد؛ در حال اندازه‌گیری مدت…"
                             newlyDetectedGap == MorseGapClassifier.Gap.WORD -> "فاصله بین کلمات تشخیص داده شد."
