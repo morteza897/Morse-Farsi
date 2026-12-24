@@ -55,7 +55,7 @@ class TwoPhoneMorseCommunicationTest {
         timestampMs += unitMs * 3L
         gapDetector.update(false, timestampMs, unitMs)?.let(receiverBuffer::markGap)
 
-        assertEquals("The received Morse must match the sender's encoded message",
+        assertEquals("The received Morse must match the sender's encoded message. expected=[$expectedMorse], actual=[${receiverBuffer.text()}]",
             expectedMorse, receiverBuffer.text())
         assertEquals("The receiving phone must decode the original message",
             message, MorseReceptionDecoder.decodeCompleted(receiverBuffer.text()))
