@@ -98,6 +98,7 @@ class MainActivity : Activity() {
     private lateinit var audioReceptionLevel: TextView
     private lateinit var audioSensitivityValue: TextView
     private var audioSensitivity = DEFAULT_AUDIO_SENSITIVITY
+    @Volatile private var audioReceptionClearRequested = false
     private lateinit var liveMorseText: TextView
     private lateinit var liveDecodedText: TextView
     private lateinit var startAudioReceptionButton: Button
@@ -611,6 +612,7 @@ class MainActivity : Activity() {
         liveDecodedText.text = "متن انگلیسی پس از کامل‌شدن هر حرف نمایش داده می‌شود."
         startAudioReceptionButton.setOnClickListener { requestAudioReceptionPermissionAndStart() }
         stopAudioReceptionButton.setOnClickListener { stopAudioReception() }
+        findViewById<Button>(R.id.clearAudioReceptionButton).setOnClickListener { clearAudioReceptionResults() }
     }
 
     private fun updateAudioSensitivityLabel() {
@@ -687,6 +689,21 @@ class MainActivity : Activity() {
                 var recordedGapLevel = 0
                 val pulseUnitMs = MorseSoundPattern.DEFAULT_UNIT_MS
                 while (isActive) {
+                    if (audioReceptionClearRequested) {
+                        audioReceptionClearRequested = false
+                        liveMorseBuffer.clear()
+                        toneStartMs = null
+                        lastToneMs = null
+                        lastSymbolLabel = ""
+                        lastPulseEndMs = null
+                        lastGapLabel = ""
+                        recordedGapLevel = 0
+                        withContext(Dispatchers.Main) {
+                            liveMorseText.text = "در انتظار دریافت کد مورس…"
+                            liveDecodedText.text = "هنوز حرف کاملی دریافت نشده است."
+                            audioReceptionStatus.text = "نتایج دریافت پاک شد؛ میکروفون همچنان فعال است."
+                        }
+                    }
                     val count = recorder.read(samples, 0, samples.size, AudioRecord.READ_BLOCKING)
                     if (count < 0) throw IllegalStateException("Microphone read failed: $count")
                     if (count == 0) continue
@@ -785,6 +802,22 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun clearAudioReceptionResults() {
+        audioReceptionClearRequested = true
+        if (::liveMorseText.isInitialized) {
+            liveMorseText.text = "کد مورس دریافتی اینجا به‌صورت زنده نمایش داده می‌شود."
+            liveDecodedText.text = "متن انگلیسی پس از کامل‌شدن هر حرف نمایش داده می‌شود."
+            audioReceptionLevel.text = "سطح صدای ورودی: ۰٪"
+            audioReceptionStatus.text = if (audioReceptionJob?.isActive == true) {
+                "در حال پاک‌کردن نتایج؛ دریافت ادامه دارد…"
+            } else {
+                "نتایج دریافت پاک شد. آماده دریافت صدا"
+            }
+        }
+        if (audioReceptionJob?.isActive != true) audioReceptionClearRequested = false
+        Toast.makeText(this, "نتایج دریافت مورس پاک شد.", Toast.LENGTH_SHORT).show()
     }
 
     private fun stopAudioReception() {
