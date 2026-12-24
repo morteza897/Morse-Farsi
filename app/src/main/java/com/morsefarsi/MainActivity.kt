@@ -12,6 +12,7 @@ import android.media.AudioRecord
 import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
@@ -636,7 +637,12 @@ class MainActivity : Activity() {
                     stopAudioReceptionButton.isEnabled = true
                     audioReceptionStatus.text = "میکروفون فعال است؛ دریافت صدا روی همین گوشی انجام می‌شود."
                 }
-                val samples = ShortArray(1024)
+                // 256-sample frames provide ~16 ms timing resolution at 16 kHz.
+                val samples = ShortArray(256)
+                var toneStartMs: Long? = null
+                var lastToneMs: Long? = null
+                var lastSymbolLabel = ""
+                val pulseUnitMs = MorseSoundPattern.DEFAULT_UNIT_MS
                 while (isActive) {
                     val count = recorder.read(samples, 0, samples.size, AudioRecord.READ_BLOCKING)
                     if (count < 0) throw IllegalStateException("Microphone read failed: $count")
@@ -654,12 +660,30 @@ class MainActivity : Activity() {
                         sampleRate,
                         soundFrequencyHz
                     )
+                    val nowMs = SystemClock.elapsedRealtime()
+                    var newlyClassified: MorsePulseClassifier.Symbol? = null
+                    if (toneDetected) {
+                        if (toneStartMs == null) toneStartMs = nowMs
+                        lastToneMs = nowMs
+                    } else {
+                        val startMs = toneStartMs
+                        val endMs = lastToneMs
+                        // Ignore very short detector dropouts between adjacent audio frames.
+                        if (startMs != null && endMs != null && nowMs - endMs >= 40L) {
+                            val durationMs = (endMs - startMs).coerceAtLeast(1L).toInt()
+                            newlyClassified = MorsePulseClassifier.classify(durationMs, pulseUnitMs)
+                            lastSymbolLabel = if (newlyClassified == MorsePulseClassifier.Symbol.DOT) "نقطه" else "خط"
+                            toneStartMs = null
+                            lastToneMs = null
+                        }
+                    }
                     withContext(Dispatchers.Main) {
                         audioReceptionLevel.text = "سطح صدای ورودی: $levelPercent٪"
-                        audioReceptionStatus.text = if (toneDetected) {
-                            "بوق مورس شناسایی شد؛ آماده تشخیص نقطه و خط."
-                        } else {
-                            "میکروفون فعال است؛ در انتظار بوق مورس…"
+                        audioReceptionStatus.text = when {
+                            toneDetected -> "بوق مورس شناسایی شد؛ در حال اندازه‌گیری مدت…"
+                            newlyClassified != null -> "$lastSymbolLabel تشخیص داده شد."
+                            lastSymbolLabel.isNotEmpty() -> "آخرین نماد: $lastSymbolLabel؛ در انتظار بوق بعدی…"
+                            else -> "میکروفون فعال است؛ در انتظار بوق مورس…"
                         }
                     }
                 }
