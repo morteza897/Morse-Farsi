@@ -510,7 +510,7 @@ class MainActivity : Activity() {
             if (mapped != null) view.setTextColor(mapped)
             if (view is EditText) {
                 val oldHint = ContextCompat.getColor(this, R.color.mf_text_muted)
-                if (view.currentHintTextColor.defaultColor == oldHint) {
+                if (view.hintTextColors.defaultColor == oldHint) {
                     view.setHintTextColor(palette.textMuted)
                 }
             }
