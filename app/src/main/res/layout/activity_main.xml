@@ -369,6 +369,16 @@
             android:text="توقف ارسال"
             android:contentDescription="متوقف کردن ارسال جاری مورس با فلش یا صدا" />
 
+        <CheckBox
+            android:id="@+id/autoRepeatCheckBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_sm"
+            android:text="تکرار خودکار پیام تا زمان توقف"
+            android:textColor="@color/mf_text_secondary"
+            android:buttonTint="@color/mf_primary"
+            android:contentDescription="تکرار پیوسته پیام مورس پس از هر بار ارسال" />
+
         <TextView
             android:id="@+id/transmissionStatus"
             android:layout_width="match_parent"
