@@ -375,7 +375,7 @@ class MainActivity : Activity() {
         configureMorseTrainingControls()
         configureMorseAlphabetTable()
         configureQuickEnglishConversion()
-        findViewById<Button>(R.id.settingsButton).setOnClickListener { showSettingsDialog() }
+        findViewById<Button>(R.id.settingsButton)?.setOnClickListener { showSettingsDialog() }
 
         findViewById<Button>(R.id.decodeMorseButton).setOnClickListener {
             val encoded = findViewById<EditText>(R.id.morseInput).text.toString()
