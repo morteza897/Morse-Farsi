@@ -130,7 +130,6 @@ class MainActivity : Activity() {
     private lateinit var cameraMorseText: TextView
     private lateinit var cameraDecodedText: TextView
     private lateinit var cameraLiveResult: TextView
-    private lateinit var cameraLiveResult: TextView
     private val cameraMorseBuffer = CameraMorseReceptionBuffer()
     private var cameraLightSensitivity = DEFAULT_CAMERA_LIGHT_SENSITIVITY
     private var cameraLightDetector = CameraLightStateDetector()
