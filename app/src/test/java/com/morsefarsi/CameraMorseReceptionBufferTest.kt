@@ -48,4 +48,23 @@ class CameraMorseReceptionBufferTest {
         buffer.clear()
         assertEquals("", buffer.text())
     }
+    @Test
+    fun decodesCompletedCameraReceivedLettersIntoEnglish() {
+        val buffer = CameraMorseReceptionBuffer()
+        buffer.append(MorsePulseClassifier.Symbol.DOT)
+        buffer.markGap(MorseGapClassifier.Gap.LETTER)
+        assertEquals("E", MorseReceptionDecoder.decodeCompleted(buffer.text()))
+
+        buffer.append(MorsePulseClassifier.Symbol.DASH)
+        buffer.markGap(MorseGapClassifier.Gap.WORD)
+        assertEquals("E T", MorseReceptionDecoder.decodeCompleted(buffer.text()))
+    }
+
+    @Test
+    fun doesNotDecodeAnIncompleteCameraReceivedLetter() {
+        val buffer = CameraMorseReceptionBuffer()
+        buffer.append(MorsePulseClassifier.Symbol.DOT)
+        assertEquals("", MorseReceptionDecoder.decodeCompleted(buffer.text()))
+    }
+
 }
