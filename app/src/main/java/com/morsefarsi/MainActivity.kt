@@ -95,6 +95,7 @@ class MainActivity : Activity() {
     private lateinit var audioReceptionStatus: TextView
     private lateinit var audioReceptionLevel: TextView
     private lateinit var liveMorseText: TextView
+    private lateinit var liveDecodedText: TextView
     private lateinit var startAudioReceptionButton: Button
     private lateinit var stopAudioReceptionButton: Button
 
@@ -583,9 +584,11 @@ class MainActivity : Activity() {
         audioReceptionStatus = findViewById(R.id.audioReceptionStatus)
         audioReceptionLevel = findViewById(R.id.audioReceptionLevel)
         liveMorseText = findViewById(R.id.liveMorseText)
+        liveDecodedText = findViewById(R.id.liveDecodedText)
         stopAudioReceptionButton.isEnabled = false
         audioReceptionStatus.text = "آماده دریافت صدا"
         liveMorseText.text = "کد مورس دریافتی اینجا به‌صورت زنده نمایش داده می‌شود."
+        liveDecodedText.text = "متن انگلیسی پس از کامل‌شدن هر حرف نمایش داده می‌شود."
         startAudioReceptionButton.setOnClickListener { requestAudioReceptionPermissionAndStart() }
         stopAudioReceptionButton.setOnClickListener { stopAudioReception() }
     }
@@ -645,6 +648,7 @@ class MainActivity : Activity() {
                 val liveMorseBuffer = MorseLiveBuffer()
                 withContext(Dispatchers.Main) {
                     liveMorseText.text = "در انتظار دریافت کد مورس…"
+                    liveDecodedText.text = "در انتظار دریافت مورس…"
                 }
                 var toneStartMs: Long? = null
                 var lastToneMs: Long? = null
@@ -715,6 +719,8 @@ class MainActivity : Activity() {
                     withContext(Dispatchers.Main) {
                         audioReceptionLevel.text = "سطح صدای ورودی: $levelPercent٪"
                         liveMorseText.text = liveMorseBuffer.text().ifEmpty { "در انتظار دریافت کد مورس…" }
+                        val decodedLiveText = MorseReceptionDecoder.decodeCompleted(liveMorseBuffer.text())
+                        liveDecodedText.text = decodedLiveText.ifEmpty { "هنوز حرف کاملی دریافت نشده است." }
                         audioReceptionStatus.text = when {
                             toneDetected -> "بوق مورس شناسایی شد؛ در حال اندازه‌گیری مدت…"
                             newlyDetectedGap == MorseGapClassifier.Gap.WORD -> "فاصله بین کلمات تشخیص داده شد."
