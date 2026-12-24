@@ -29,5 +29,9 @@ internal class MorseLiveBuffer {
         }
     }
 
+    fun clear() {
+        value.clear()
+    }
+
     fun text(): String = value.toString()
 }
