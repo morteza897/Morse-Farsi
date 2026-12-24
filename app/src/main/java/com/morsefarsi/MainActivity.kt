@@ -56,6 +56,8 @@ class MainActivity : Activity() {
         private const val MAX_FLASH_UNIT_MS = 1000
         private const val KEY_SOUND_FREQUENCY_HZ = "sound_frequency_hz"
         private const val KEY_SOUND_VOLUME_PERCENT = "sound_volume_percent"
+        private const val KEY_AUDIO_SENSITIVITY = "audio_reception_sensitivity"
+        private const val DEFAULT_AUDIO_SENSITIVITY = 5
         private const val KEY_AUTO_REPEAT = "auto_repeat_transmission"
         private const val DEFAULT_SOUND_FREQUENCY_HZ = 760
         private const val DEFAULT_SOUND_VOLUME_PERCENT = 70
@@ -94,6 +96,8 @@ class MainActivity : Activity() {
     @Volatile private var activeAudioRecorder: AudioRecord? = null
     private lateinit var audioReceptionStatus: TextView
     private lateinit var audioReceptionLevel: TextView
+    private lateinit var audioSensitivityValue: TextView
+    private var audioSensitivity = DEFAULT_AUDIO_SENSITIVITY
     private lateinit var liveMorseText: TextView
     private lateinit var liveDecodedText: TextView
     private lateinit var startAudioReceptionButton: Button
@@ -585,12 +589,37 @@ class MainActivity : Activity() {
         audioReceptionLevel = findViewById(R.id.audioReceptionLevel)
         liveMorseText = findViewById(R.id.liveMorseText)
         liveDecodedText = findViewById(R.id.liveDecodedText)
+        audioSensitivityValue = findViewById(R.id.audioSensitivityValue)
+        val sensitivitySeekBar = findViewById<SeekBar>(R.id.audioSensitivitySeekBar)
+        audioSensitivity = appPreferences.getInt(KEY_AUDIO_SENSITIVITY, DEFAULT_AUDIO_SENSITIVITY)
+            .coerceIn(MorseSensitivity.MIN_LEVEL, MorseSensitivity.MAX_LEVEL)
+        sensitivitySeekBar.max = MorseSensitivity.MAX_LEVEL - MorseSensitivity.MIN_LEVEL
+        sensitivitySeekBar.progress = audioSensitivity - MorseSensitivity.MIN_LEVEL
+        updateAudioSensitivityLabel()
+        sensitivitySeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                audioSensitivity = (progress + MorseSensitivity.MIN_LEVEL).coerceIn(MorseSensitivity.MIN_LEVEL, MorseSensitivity.MAX_LEVEL)
+                updateAudioSensitivityLabel()
+                if (fromUser) appPreferences.edit().putInt(KEY_AUDIO_SENSITIVITY, audioSensitivity).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
         stopAudioReceptionButton.isEnabled = false
         audioReceptionStatus.text = "آماده دریافت صدا"
         liveMorseText.text = "کد مورس دریافتی اینجا به‌صورت زنده نمایش داده می‌شود."
         liveDecodedText.text = "متن انگلیسی پس از کامل‌شدن هر حرف نمایش داده می‌شود."
         startAudioReceptionButton.setOnClickListener { requestAudioReceptionPermissionAndStart() }
         stopAudioReceptionButton.setOnClickListener { stopAudioReception() }
+    }
+
+    private fun updateAudioSensitivityLabel() {
+        val description = when (audioSensitivity) {
+            in 1..3 -> "کم"
+            in 4..7 -> "متوسط"
+            else -> "زیاد"
+        }
+        audioSensitivityValue.text = "حساسیت تشخیص صدا: $audioSensitivity از ۱۰ ($description)"
     }
 
     private fun requestAudioReceptionPermissionAndStart() {
@@ -672,7 +701,9 @@ class MainActivity : Activity() {
                         samples,
                         count,
                         sampleRate,
-                        soundFrequencyHz
+                        soundFrequencyHz,
+                        minimumRms = MorseSensitivity.minimumRms(audioSensitivity),
+                        minimumToneRatio = MorseSensitivity.minimumToneRatio(audioSensitivity)
                     )
                     val nowMs = SystemClock.elapsedRealtime()
                     var newlyClassified: MorsePulseClassifier.Symbol? = null
