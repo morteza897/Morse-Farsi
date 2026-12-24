@@ -126,6 +126,7 @@ class MainActivity : Activity() {
     private var cameraImageReader: ImageReader? = null
     private lateinit var cameraLightStatus: TextView
     private lateinit var cameraMorseText: TextView
+    private lateinit var cameraDecodedText: TextView
     private val cameraMorseBuffer = CameraMorseReceptionBuffer()
     private val cameraLightDetector = CameraLightStateDetector()
     private val cameraPulseDetector = CameraPulseDetector()
@@ -618,8 +619,10 @@ class MainActivity : Activity() {
         cameraReceptionStatus = findViewById(R.id.cameraReceptionStatus)
         cameraLightStatus = findViewById(R.id.cameraLightStatus)
         cameraMorseText = findViewById(R.id.cameraMorseText)
+        cameraDecodedText = findViewById(R.id.cameraDecodedText)
         cameraLightStatus.text = "وضعیت نور: هنوز تشخیص داده نشده"
         cameraMorseText.text = "کد مورس دریافتی از نور اینجا نمایش داده می‌شود."
+        cameraDecodedText.text = "متن انگلیسی پس از تکمیل هر حرف اینجا نمایش داده می‌شود."
         startCameraReceptionButton = findViewById(R.id.startCameraReceptionButton)
         stopCameraReceptionButton = findViewById(R.id.stopCameraReceptionButton)
         stopCameraReceptionButton.isEnabled = false
@@ -773,6 +776,7 @@ class MainActivity : Activity() {
                             cameraGapDetector.reset()
                             cameraMorseBuffer.clear()
                             cameraMorseText.text = "در انتظار دریافت نور مورس…"
+                            cameraDecodedText.text = "در انتظار دریافت پیام… "
                             cameraLightStatus.text = "وضعیت نور: در حال بررسی…"
                             cameraReceptionStatus.text = "دوربین فعال است؛ روشن و خاموش‌شدن نور در حال تشخیص است."
                         }
@@ -843,6 +847,7 @@ class MainActivity : Activity() {
         if (pulseSymbol != null) cameraMorseBuffer.append(pulseSymbol)
         if (detectedGap != null) cameraMorseBuffer.markGap(detectedGap)
         val receivedMorse = cameraMorseBuffer.text()
+        val decodedText = MorseReceptionDecoder.decodeCompleted(receivedMorse)
         runOnUiThread {
             if (!cameraPreviewRequested || isFinishing) return@runOnUiThread
             val lightLabel = if (lightOn) "روشن" else "خاموش"
@@ -857,6 +862,7 @@ class MainActivity : Activity() {
                 null -> null
             }
             cameraMorseText.text = receivedMorse.ifEmpty { "در انتظار دریافت نور مورس…" }
+            cameraDecodedText.text = decodedText.ifEmpty { "هنوز حرف کاملی دریافت نشده است." }
             cameraLightStatus.text = buildString {
                 append("وضعیت نور: $lightLabel  •  روشنایی مرکز تصویر: $brightness از ۲۵۵")
                 if (pulseLabel != null) append("\\nآخرین علامت: $pulseLabel")
