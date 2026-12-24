@@ -681,6 +681,18 @@
                 android:text="توقف دوربین" />
 
             <TextView
+                android:id="@+id/cameraLightStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_sm"
+                android:background="@drawable/bg_input_field"
+                android:padding="12dp"
+                android:text="وضعیت نور: هنوز تشخیص داده نشده"
+                android:textColor="@color/mf_text_primary"
+                android:textSize="14sp"
+                android:contentDescription="وضعیت روشن یا خاموش بودن نور مشاهده‌شده توسط دوربین" />
+
+            <TextView
                 android:id="@+id/cameraReceptionStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
