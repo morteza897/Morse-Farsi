@@ -633,6 +633,68 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_xl"
+            android:text="مرحله ششم: دریافت مورس با نور دوربین"
+            android:textColor="@color/mf_text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_md"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="@dimen/mf_space_lg">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="برای دریافت نور فلش گوشی دیگر، دوربین را فعال کنید. تصویر فقط روی همین دستگاه نمایش داده می‌شود و به اینترنت ارسال نمی‌شود."
+                android:textColor="@color/mf_text_muted"
+                android:textSize="13sp" />
+
+            <TextureView
+                android:id="@+id/cameraReceptionPreview"
+                android:layout_width="match_parent"
+                android:layout_height="220dp"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:background="@android:color/black"
+                android:contentDescription="پیش‌نمایش زنده دوربین برای دریافت نور مورس" />
+
+            <Button
+                android:id="@+id/startCameraReceptionButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:text="شروع دوربین برای دریافت نور" />
+
+            <Button
+                android:id="@+id/stopCameraReceptionButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_sm"
+                android:background="@drawable/bg_input_field"
+                android:enabled="false"
+                android:text="توقف دوربین" />
+
+            <TextView
+                android:id="@+id/cameraReceptionStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:background="@drawable/bg_input_field"
+                android:padding="12dp"
+                android:text="آماده استفاده از دوربین"
+                android:textColor="@color/mf_text_secondary"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/mf_space_lg"
             android:gravity="center"
             android:text="Morse Farsi • ارتباطی فراتر از کلمات"
