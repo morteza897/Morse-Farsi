@@ -21,11 +21,21 @@ object MorseQuickConverter {
         require(text.length <= MAX_INPUT_LENGTH) { "متن نباید بیشتر از ۲۰۰۰ نویسه باشد." }
         val normalized = text.uppercase()
         val supported = InternationalMorse.supportedCharacters()
-        val supportedCount = normalized.count { it.isWhitespace() || it in supported }
-        val ignoredCount = normalized.count { !it.isWhitespace() && it !in supported }
+        // Count Unicode code points, not UTF-16 code units, so a supplementary
+        // character such as an emoji is reported as one unsupported symbol.
+        val codePoints = normalized.codePoints().toArray()
+        val supportedCount = codePoints.count { codePoint ->
+            !Character.isWhitespace(codePoint) &&
+                codePoint <= Char.MAX_VALUE.code &&
+                codePoint.toChar() in supported
+        }
+        val ignoredCount = codePoints.count { codePoint ->
+            !Character.isWhitespace(codePoint) &&
+                (codePoint > Char.MAX_VALUE.code || codePoint.toChar() !in supported)
+        }
         return Result(
             morse = InternationalMorse.encode(text),
-            supportedCharacters = normalized.count { !it.isWhitespace() && it in supported },
+            supportedCharacters = supportedCount,
             ignoredCharacters = ignoredCount,
         )
     }
