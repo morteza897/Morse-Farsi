@@ -814,6 +814,116 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/mf_space_xl"
+            android:text="تمرین و آموزش مورس"
+            android:textColor="@color/mf_text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_md"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="@dimen/mf_space_lg">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="یادگیری آفلاین نقطه و خط؛ کد را ببین، حرف یا عدد آن را حدس بزن و پاسخت را بررسی کن."
+                android:textColor="@color/mf_text_muted"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/morseTrainingProgress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:text="تمرین ۱"
+                android:textColor="@color/mf_primary"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/morseTrainingLesson"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_sm"
+                android:background="@drawable/bg_input_field"
+                android:padding="12dp"
+                android:text="درس مورس"
+                android:textColor="@color/mf_text_primary"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/morseTrainingPrompt"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:background="@drawable/bg_input_field"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:padding="18dp"
+                android:text="کد مورس"
+                android:textColor="@color/mf_primary"
+                android:textDirection="ltr"
+                android:textSize="24sp" />
+
+            <EditText
+                android:id="@+id/morseTrainingAnswer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:background="@drawable/bg_input_field"
+                android:hint="حرف یا عدد را وارد کن"
+                android:inputType="textCapCharacters"
+                android:maxLength="2"
+                android:padding="12dp"
+                android:textColor="@color/mf_text_primary"
+                android:textColorHint="@color/mf_text_muted"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/checkMorseTrainingButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:text="بررسی پاسخ" />
+
+            <Button
+                android:id="@+id/showMorseTrainingAnswerButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_sm"
+                android:background="@drawable/bg_input_field"
+                android:text="نمایش پاسخ"
+                android:textColor="@color/mf_text_secondary" />
+
+            <TextView
+                android:id="@+id/morseTrainingResult"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:padding="10dp"
+                android:text="نتیجه تمرین"
+                android:textColor="@color/mf_text_primary"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/nextMorseTrainingButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:text="تمرین بعدی" />
+        </LinearLayout>
+
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_xl"
             android:text="تاریخچه پیام‌ها"
             android:textColor="@color/mf_text_primary"
             android:textSize="18sp"
