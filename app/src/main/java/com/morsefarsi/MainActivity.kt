@@ -642,6 +642,8 @@ class MainActivity : Activity() {
                 var toneStartMs: Long? = null
                 var lastToneMs: Long? = null
                 var lastSymbolLabel = ""
+                var lastPulseEndMs: Long? = null
+                var lastGapLabel = ""
                 val pulseUnitMs = MorseSoundPattern.DEFAULT_UNIT_MS
                 while (isActive) {
                     val count = recorder.read(samples, 0, samples.size, AudioRecord.READ_BLOCKING)
@@ -662,8 +664,13 @@ class MainActivity : Activity() {
                     )
                     val nowMs = SystemClock.elapsedRealtime()
                     var newlyClassified: MorsePulseClassifier.Symbol? = null
+                    var newlyDetectedGap: MorseGapClassifier.Gap? = null
                     if (toneDetected) {
-                        if (toneStartMs == null) toneStartMs = nowMs
+                        if (toneStartMs == null) {
+                            toneStartMs = nowMs
+                            lastPulseEndMs = null
+                            lastGapLabel = ""
+                        }
                         lastToneMs = nowMs
                     } else {
                         val startMs = toneStartMs
@@ -673,15 +680,27 @@ class MainActivity : Activity() {
                             val durationMs = (endMs - startMs).coerceAtLeast(1L).toInt()
                             newlyClassified = MorsePulseClassifier.classify(durationMs, pulseUnitMs)
                             lastSymbolLabel = if (newlyClassified == MorsePulseClassifier.Symbol.DOT) "نقطه" else "خط"
+                            lastPulseEndMs = endMs
                             toneStartMs = null
                             lastToneMs = null
+                        }
+                        val pulseEnd = lastPulseEndMs
+                        if (toneStartMs == null && pulseEnd != null) {
+                            val gapDurationMs = (nowMs - pulseEnd).coerceAtLeast(0L).toInt()
+                            newlyDetectedGap = MorseGapClassifier.classify(gapDurationMs, pulseUnitMs)
+                            if (newlyDetectedGap != null) {
+                                lastGapLabel = if (newlyDetectedGap == MorseGapClassifier.Gap.WORD) "فاصله بین کلمات" else "فاصله بین حروف"
+                            }
                         }
                     }
                     withContext(Dispatchers.Main) {
                         audioReceptionLevel.text = "سطح صدای ورودی: $levelPercent٪"
                         audioReceptionStatus.text = when {
                             toneDetected -> "بوق مورس شناسایی شد؛ در حال اندازه‌گیری مدت…"
+                            newlyDetectedGap == MorseGapClassifier.Gap.WORD -> "فاصله بین کلمات تشخیص داده شد."
+                            newlyDetectedGap == MorseGapClassifier.Gap.LETTER -> "فاصله بین حروف تشخیص داده شد."
                             newlyClassified != null -> "$lastSymbolLabel تشخیص داده شد."
+                            lastGapLabel.isNotEmpty() -> "$lastGapLabel؛ در انتظار بوق بعدی…"
                             lastSymbolLabel.isNotEmpty() -> "آخرین نماد: $lastSymbolLabel؛ در انتظار بوق بعدی…"
                             else -> "میکروفون فعال است؛ در انتظار بوق مورس…"
                         }
