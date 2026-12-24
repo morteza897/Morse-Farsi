@@ -12,6 +12,8 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:layoutDirection="rtl"
+        android:layout_marginStart="@dimen/mf_content_side_margin"
+        android:layout_marginEnd="@dimen/mf_content_side_margin"
         android:paddingStart="@dimen/mf_screen_horizontal_padding"
         android:paddingEnd="@dimen/mf_screen_horizontal_padding"
         android:paddingTop="@dimen/mf_space_xl"
