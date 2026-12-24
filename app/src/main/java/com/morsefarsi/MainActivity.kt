@@ -126,6 +126,7 @@ class MainActivity : Activity() {
     private var cameraImageReader: ImageReader? = null
     private lateinit var cameraLightStatus: TextView
     private val cameraLightDetector = CameraLightStateDetector()
+    private val cameraPulseDetector = CameraPulseDetector()
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -763,6 +764,7 @@ class MainActivity : Activity() {
                         session.setRepeatingRequest(request, null, cameraHandler)
                         runOnUiThread {
                             cameraLightDetector.reset()
+                            cameraPulseDetector.reset()
                             cameraLightStatus.text = "وضعیت نور: در حال بررسی…"
                             cameraReceptionStatus.text = "دوربین فعال است؛ روشن و خاموش‌شدن نور در حال تشخیص است."
                         }
@@ -827,12 +829,18 @@ class MainActivity : Activity() {
             image.close()
         }
         val lightOn = cameraLightDetector.update(brightness) ?: return
+        val pulseSymbol = cameraPulseDetector.update(lightOn, SystemClock.elapsedRealtime(), flashUnitDurationMs)
         runOnUiThread {
             if (!cameraPreviewRequested || isFinishing) return@runOnUiThread
-            cameraLightStatus.text = if (lightOn) {
-                "وضعیت نور: روشن  •  روشنایی مرکز تصویر: $brightness از ۲۵۵"
-            } else {
-                "وضعیت نور: خاموش  •  روشنایی مرکز تصویر: $brightness از ۲۵۵"
+            val lightLabel = if (lightOn) "روشن" else "خاموش"
+            val pulseLabel = when (pulseSymbol) {
+                MorsePulseClassifier.Symbol.DOT -> "نقطه تشخیص داده شد (.)"
+                MorsePulseClassifier.Symbol.DASH -> "خط تشخیص داده شد (-)"
+                null -> null
+            }
+            cameraLightStatus.text = buildString {
+                append("وضعیت نور: $lightLabel  •  روشنایی مرکز تصویر: $brightness از ۲۵۵")
+                if (pulseLabel != null) append("\\nآخرین علامت: $pulseLabel")
             }
         }
     }
@@ -855,6 +863,7 @@ class MainActivity : Activity() {
         try { cameraImageReader?.close() } catch (_: Exception) { }
         cameraImageReader = null
         cameraLightDetector.reset()
+        cameraPulseDetector.reset()
         try { cameraDevice?.close() } catch (_: Exception) { }
         cameraDevice = null
         cameraThread?.quitSafely()
