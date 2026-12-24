@@ -516,6 +516,25 @@
                 android:textColor="@color/mf_text_muted"
                 android:textSize="13sp" />
 
+            <TextView
+                android:id="@+id/audioSensitivityValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_lg"
+                android:text="حساسیت تشخیص صدا: ۵ از ۱۰ (متوسط)"
+                android:textColor="@color/mf_text_secondary"
+                android:textSize="14sp" />
+
+            <SeekBar
+                android:id="@+id/audioSensitivitySeekBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="9"
+                android:progress="4"
+                android:contentDescription="تنظیم حساسیت تشخیص بوق مورس از ۱ کم تا ۱۰ زیاد"
+                android:progressTint="@color/mf_primary"
+                android:thumbTint="@color/mf_primary" />
+
             <Button
                 android:id="@+id/startAudioReceptionButton"
                 style="@style/MorseButton"
