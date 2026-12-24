@@ -8,6 +8,7 @@ import android.content.ClipboardManager
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraManager
 import android.media.AudioFormat
+import android.media.AudioRecord
 import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Bundle
@@ -88,6 +89,12 @@ class MainActivity : Activity() {
     private lateinit var stopTransmissionButton: Button
     private lateinit var transmissionStatus: TextView
     private lateinit var autoRepeatCheckBox: CheckBox
+    private var audioReceptionJob: Job? = null
+    @Volatile private var activeAudioRecorder: AudioRecord? = null
+    private lateinit var audioReceptionStatus: TextView
+    private lateinit var audioReceptionLevel: TextView
+    private lateinit var startAudioReceptionButton: Button
+    private lateinit var stopAudioReceptionButton: Button
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -169,6 +176,7 @@ class MainActivity : Activity() {
         configureFlashSpeedControl()
         configureFlashSymbolDurations()
         configureSoundControls()
+        configureAudioReceptionControls()
 
         findViewById<Button>(R.id.decodeMorseButton).setOnClickListener {
             val encoded = findViewById<EditText>(R.id.morseInput).text.toString()
@@ -552,6 +560,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         stopAndReleaseTransmission()
+        stopAudioReception()
         super.onPause()
     }
 
@@ -563,6 +572,119 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         stopAndReleaseTransmission()
         super.onDestroy()
+    }
+
+
+    private fun configureAudioReceptionControls() {
+        startAudioReceptionButton = findViewById(R.id.startAudioReceptionButton)
+        stopAudioReceptionButton = findViewById(R.id.stopAudioReceptionButton)
+        audioReceptionStatus = findViewById(R.id.audioReceptionStatus)
+        audioReceptionLevel = findViewById(R.id.audioReceptionLevel)
+        stopAudioReceptionButton.isEnabled = false
+        audioReceptionStatus.text = "آماده دریافت صدا"
+        startAudioReceptionButton.setOnClickListener { requestAudioReceptionPermissionAndStart() }
+        stopAudioReceptionButton.setOnClickListener { stopAudioReception() }
+    }
+
+    private fun requestAudioReceptionPermissionAndStart() {
+        if (audioReceptionJob?.isActive == true) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 43)
+            return
+        }
+        startAudioReception()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 43) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startAudioReception()
+            } else {
+                Toast.makeText(this, "برای دریافت مورس، اجازه استفاده از میکروفون لازم است.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun startAudioReception() {
+        if (audioReceptionJob?.isActive == true) return
+        audioReceptionJob = CoroutineScope(Dispatchers.IO).launch {
+            var recorder: AudioRecord? = null
+            var failed = false
+            try {
+                val sampleRate = 16000
+                val minBuffer = AudioRecord.getMinBufferSize(
+                    sampleRate,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT
+                )
+                if (minBuffer <= 0) throw IllegalStateException("Microphone input is unavailable")
+                recorder = AudioRecord(
+                    android.media.MediaRecorder.AudioSource.MIC,
+                    sampleRate,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    maxOf(minBuffer, sampleRate / 2)
+                )
+                if (recorder.state != AudioRecord.STATE_INITIALIZED) {
+                    throw IllegalStateException("AudioRecord initialization failed")
+                }
+                activeAudioRecorder = recorder
+                recorder.startRecording()
+                withContext(Dispatchers.Main) {
+                    startAudioReceptionButton.isEnabled = false
+                    stopAudioReceptionButton.isEnabled = true
+                    audioReceptionStatus.text = "میکروفون فعال است؛ دریافت صدا روی همین گوشی انجام می‌شود."
+                }
+                val samples = ShortArray(1024)
+                while (isActive) {
+                    val count = recorder.read(samples, 0, samples.size, AudioRecord.READ_BLOCKING)
+                    if (count < 0) throw IllegalStateException("Microphone read failed: $count")
+                    if (count == 0) continue
+                    var sumSquares = 0.0
+                    for (i in 0 until count) {
+                        val value = samples[i].toDouble()
+                        sumSquares += value * value
+                    }
+                    val rms = kotlin.math.sqrt(sumSquares / count).toInt()
+                    val levelPercent = (rms * 100 / 12000).coerceIn(0, 100)
+                    withContext(Dispatchers.Main) {
+                        audioReceptionLevel.text = "سطح صدای ورودی: $levelPercent٪"
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                failed = true
+                withContext(Dispatchers.Main) {
+                    audioReceptionStatus.text = "خطا در دریافت صدا: ${error.message ?: "نامشخص"}"
+                    Toast.makeText(this@MainActivity, "دریافت صدا آغاز نشد؛ دسترسی میکروفون و سخت‌افزار را بررسی کنید.", Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                try {
+                    if (recorder?.recordingState == AudioRecord.RECORDSTATE_RECORDING) recorder.stop()
+                } catch (_: Exception) { }
+                try { recorder?.release() } catch (_: Exception) { }
+                if (activeAudioRecorder === recorder) activeAudioRecorder = null
+                withContext(NonCancellable + Dispatchers.Main) {
+                    startAudioReceptionButton.isEnabled = true
+                    stopAudioReceptionButton.isEnabled = false
+                    if (!failed) audioReceptionStatus.text = "دریافت صدا متوقف شد."
+                    audioReceptionJob = null
+                }
+            }
+        }
+    }
+
+    private fun stopAudioReception() {
+        val recorder = activeAudioRecorder
+        try {
+            if (recorder?.recordingState == AudioRecord.RECORDSTATE_RECORDING) recorder.stop()
+        } catch (_: Exception) { }
+        audioReceptionJob?.cancel()
+        if (::audioReceptionStatus.isInitialized && audioReceptionJob?.isActive == true) {
+            audioReceptionStatus.text = "در حال توقف دریافت صدا…"
+        }
     }
 
     private fun sendWithSound() {
