@@ -442,6 +442,46 @@
             android:thumbTint="@color/mf_primary" />
 
         <TextView
+            android:id="@+id/soundFrequencyValue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_lg"
+            android:text="فرکانس بوق: ۷۶۰ هرتز"
+            android:textColor="@color/mf_text_secondary"
+            android:textSize="14sp"
+            android:contentDescription="فرکانس صدای بوق مورس" />
+
+        <SeekBar
+            android:id="@+id/soundFrequencySeekBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="1800"
+            android:progress="560"
+            android:contentDescription="تنظیم فرکانس صدای بوق از ۲۰۰ تا ۲۰۰۰ هرتز"
+            android:progressTint="@color/mf_primary"
+            android:thumbTint="@color/mf_primary" />
+
+        <TextView
+            android:id="@+id/soundVolumeValue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_md"
+            android:text="بلندی بوق: ۷۰ درصد"
+            android:textColor="@color/mf_text_secondary"
+            android:textSize="14sp"
+            android:contentDescription="بلندی صدای بوق مورس" />
+
+        <SeekBar
+            android:id="@+id/soundVolumeSeekBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="100"
+            android:progress="70"
+            android:contentDescription="تنظیم بلندی صدای بوق از صفر تا صد درصد"
+            android:progressTint="@color/mf_primary"
+            android:thumbTint="@color/mf_primary" />
+
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/mf_space_lg"
