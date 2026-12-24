@@ -6,6 +6,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.pm.PackageManager
@@ -171,7 +172,6 @@ class MainActivity : Activity() {
             "جدول کامل الفبای مورس",
             "تاریخچه پیام‌ها"
         )
-        val sectionNames = listOf("ترجمه", "تبدیل سریع", "ارسال", "دریافت", "آموزش", "پیام‌های من")
         val starts = sectionHeadings.map { heading ->
             (0 until content.childCount).firstOrNull { index ->
                 val child = content.getChildAt(index)
@@ -182,72 +182,107 @@ class MainActivity : Activity() {
 
         val sections = arrayOfNulls<LinearLayout>(sectionHeadings.size)
         for (sectionIndex in sectionHeadings.indices.reversed()) {
-            val start = starts[sectionIndex]
-            val end = if (sectionIndex == starts.lastIndex) content.childCount else starts[sectionIndex + 1]
-            val container = LinearLayout(this).apply {
+            val startIndex = starts[sectionIndex]
+            val endIndex = if (sectionIndex == starts.lastIndex) content.childCount else starts[sectionIndex + 1]
+            val section = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+            }
+            repeat(endIndex - startIndex) {
+                val child = content.getChildAt(startIndex)
+                content.removeViewAt(startIndex)
+                section.addView(child)
+            }
+            content.addView(section, startIndex)
+            sections[sectionIndex] = section
+        }
+
+        val groups = listOf(
+            Triple("⚡  تبدیل و ارسال", "ترجمه فارسی، ساخت کد مورس و پخش با صدا یا چراغ‌قوه", listOf(0, 1, 2)),
+            Triple("📡  دریافت مورس", "دریافت ساده با میکروفون یا دوربین گوشی", listOf(3)),
+            Triple("🎓  آموزش مورس", "الفبا، راهنما و تمرین مرحله‌ای", listOf(4)),
+            Triple("🗂  پیام‌های من", "تاریخچه و پیام‌های ذخیره‌شده روی همین گوشی", listOf(5))
+        )
+        val groupedSections = groups.map { group ->
+            LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 visibility = View.GONE
+                group.third.forEach { sectionIndex ->
+                    sections[sectionIndex]?.let { section ->
+                        (section.parent as? ViewGroup)?.removeView(section)
+                        addView(section)
+                    }
+                }
             }
-            for (childIndex in start until end) {
-                val child = content.getChildAt(start)
-                content.removeViewAt(start)
-                container.addView(child)
-            }
-            content.addView(container, start)
-            sections[sectionIndex] = container
         }
 
         val navigation = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(0, dp(12), 0, dp(12))
+            setPadding(0, dp(16), 0, dp(18))
         }
         val navTitle = TextView(this).apply {
-            text = "از کدام بخش می‌خواهی استفاده کنی؟"
-            textSize = 15f
+            text = "یک مسیر را انتخاب کن"
+            textSize = 19f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(0xff26364a.toInt())
+            setTextColor(0xffeafff2.toInt())
             gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
-            setPadding(dp(4), dp(4), dp(4), dp(8))
+            setPadding(dp(4), dp(8), dp(4), dp(4))
+        }
+        val navSubtitle = TextView(this).apply {
+            text = "همه ابزارها مرتب و در دسترس؛ بدون شلوغی"
+            textSize = 12f
+            setTextColor(0xff91b9a1.toInt())
+            gravity = Gravity.RIGHT
+            setPadding(dp(4), 0, dp(4), dp(12))
         }
         navigation.addView(navTitle)
+        navigation.addView(navSubtitle)
         val buttons = ArrayList<Button>()
-        for (rowStart in sectionNames.indices step 3) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutDirection = View.LAYOUT_DIRECTION_RTL
-            }
-            for (index in rowStart until minOf(rowStart + 3, sectionNames.size)) {
-                val button = Button(this).apply {
-                    text = sectionNames[index]
-                    textSize = 12f
-                    isAllCaps = false
-                    minHeight = dp(48)
-                    setPadding(dp(4), 0, dp(4), 0)
-                    layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply {
-                        setMargins(dp(3), dp(3), dp(3), dp(3))
-                    }
-                    setOnClickListener {
-                        sections.forEachIndexed { section, view ->
-                            view?.visibility = if (section == index) View.VISIBLE else View.GONE
-                        }
-                        buttons.forEachIndexed { buttonIndex, item ->
-                            item.alpha = if (buttonIndex == index) 1f else 0.72f
-                        }
-                        scroll.smoothScrollTo(0, 0)
-                    }
+        groups.forEachIndexed { index, group ->
+            val button = Button(this).apply {
+                text = group.first + "\\n" + group.second
+                textSize = 12f
+                isAllCaps = false
+                gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+                setTextColor(0xffeafff2.toInt())
+                minHeight = dp(76)
+                setPadding(dp(16), dp(8), dp(16), dp(8))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = dp(18).toFloat()
+                    setColor(if (index == 0) 0xff123b2b.toInt() else 0xff101c18.toInt())
+                    setStroke(dp(1), if (index == 0) 0xff35e889.toInt() else 0xff294638.toInt())
                 }
-                buttons.add(button)
-                row.addView(button)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(76)
+                ).apply { setMargins(dp(2), dp(5), dp(2), dp(5)) }
+                elevation = dp(2).toFloat()
+                setOnClickListener {
+                    groupedSections.forEachIndexed { sectionIndex, section ->
+                        section.visibility = if (sectionIndex == index) View.VISIBLE else View.GONE
+                    }
+                    buttons.forEachIndexed { buttonIndex, item ->
+                        item.background = android.graphics.drawable.GradientDrawable().apply {
+                            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                            cornerRadius = dp(18).toFloat()
+                            setColor(if (buttonIndex == index) 0xff123b2b.toInt() else 0xff101c18.toInt())
+                            setStroke(dp(1), if (buttonIndex == index) 0xff35e889.toInt() else 0xff294638.toInt())
+                        }
+                    }
+                    scroll.smoothScrollTo(0, 0)
+                }
             }
-            navigation.addView(row)
+            buttons.add(button)
+            navigation.addView(button)
         }
+
         content.addView(navigation, 1)
-        sections.forEachIndexed { index, section ->
-            section?.visibility = if (index == 0) View.VISIBLE else View.GONE
+        groupedSections.forEachIndexed { index, section ->
+            section.visibility = if (index == 0) View.VISIBLE else View.GONE
+            content.addView(section)
         }
-        buttons.forEachIndexed { index, button -> button.alpha = if (index == 0) 1f else 0.72f }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
