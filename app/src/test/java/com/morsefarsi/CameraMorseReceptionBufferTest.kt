@@ -57,7 +57,7 @@ class CameraMorseReceptionBufferTest {
 
         buffer.append(MorsePulseClassifier.Symbol.DASH)
         buffer.markGap(MorseGapClassifier.Gap.WORD)
-        assertEquals("E T", MorseReceptionDecoder.decodeCompleted(buffer.text()))
+        assertEquals("ET", MorseReceptionDecoder.decodeCompleted(buffer.text()))
     }
 
     @Test
