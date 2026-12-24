@@ -19,7 +19,12 @@ internal class MorseMessageHistory {
 
     fun add(entries: List<Entry>, entry: Entry): List<Entry> {
         if (entry.text.isBlank() && entry.morse.isBlank()) return entries
-        val normalized = entries.filterNot {
+        val latest = entries.firstOrNull()
+        val isGrowingReception = latest != null &&
+            latest.direction == entry.direction &&
+            entry.text.startsWith(latest.text) &&
+            entry.morse.startsWith(latest.morse)
+        val normalized = if (isGrowingReception) entries.drop(1) else entries.filterNot {
             it.direction == entry.direction && it.text == entry.text && it.morse == entry.morse
         }
         return (listOf(entry) + normalized).take(MAX_ENTRIES)
