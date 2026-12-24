@@ -546,6 +546,29 @@
                 android:textSize="14sp" />
 
             <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_lg"
+                android:text="مورس دریافتی زنده"
+                android:textColor="@color/mf_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/liveMorseText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_sm"
+                android:background="@drawable/bg_input_field"
+                android:fontFamily="monospace"
+                android:padding="14dp"
+                android:text="کد مورس دریافتی اینجا به‌صورت زنده نمایش داده می‌شود."
+                android:textColor="@color/mf_primary"
+                android:textDirection="ltr"
+                android:textSize="20sp"
+                android:contentDescription="نمایش زنده کد مورس دریافت‌شده با نقطه، خط، فاصله حروف و جداکننده کلمات" />
+
+            <TextView
                 android:id="@+id/audioReceptionLevel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
