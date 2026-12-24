@@ -11,4 +11,5 @@
     <dimen name="mf_radius_lg">22dp</dimen>
     <dimen name="mf_control_height">52dp</dimen>
     <dimen name="mf_screen_horizontal_padding">20dp</dimen>
+    <dimen name="mf_content_side_margin">0dp</dimen>
 </resources>
