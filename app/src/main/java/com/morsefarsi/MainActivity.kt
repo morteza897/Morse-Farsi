@@ -235,6 +235,7 @@ class MainActivity : Activity() {
         configureCameraReceptionControls()
         configureMessageHistory()
         configureMorseTrainingControls()
+        configureMorseAlphabetTable()
 
         findViewById<Button>(R.id.decodeMorseButton).setOnClickListener {
             val encoded = findViewById<EditText>(R.id.morseInput).text.toString()
@@ -248,6 +249,30 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun configureMorseAlphabetTable() {
+        val search = findViewById<EditText>(R.id.morseAlphabetSearch)
+        val table = findViewById<TextView>(R.id.morseAlphabetTable)
+        val count = findViewById<TextView>(R.id.morseAlphabetCount)
+
+        fun refresh(query: String) {
+            table.text = MorseAlphabetTable.render(query)
+            count.text = if (query.isBlank()) {
+                "تعداد نمادهای استاندارد: " + MorseAlphabetTable.symbolCount()
+            } else {
+                "نتایج جست‌وجو"
+            }
+        }
+
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
+                refresh(text?.toString().orEmpty())
+            }
+            override fun afterTextChanged(editable: android.text.Editable?) = Unit
+        })
+        refresh("")
     }
 
     private fun configureMorseTrainingControls() {
