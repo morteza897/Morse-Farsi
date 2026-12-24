@@ -553,6 +553,16 @@
                 android:enabled="false"
                 android:text="توقف دریافت صدا" />
 
+            <Button
+                android:id="@+id/clearAudioReceptionButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_sm"
+                android:background="@drawable/bg_input_field"
+                android:text="پاک‌کردن نتایج دریافت"
+                android:contentDescription="پاک کردن کد مورس و متن رمزگشایی‌شده دریافت‌شده بدون توقف میکروفون" />
+
             <TextView
                 android:id="@+id/audioReceptionStatus"
                 android:layout_width="match_parent"
