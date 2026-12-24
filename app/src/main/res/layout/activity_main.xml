@@ -838,6 +838,62 @@
                 android:textColor="@color/mf_text_secondary" />
         </LinearLayout>
 
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_xl"
+            android:text="پیام‌های موردعلاقه"
+            android:textColor="@color/mf_text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_md"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="@dimen/mf_space_lg">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="آخرین پیام تاریخچه را به علاقه‌مندی‌ها اضافه یا از آن حذف کنید. موارد منتخب فقط روی همین گوشی ذخیره می‌شوند."
+                android:textColor="@color/mf_text_muted"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/addLatestFavoriteButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:text="افزودن / حذف آخرین پیام از علاقه‌مندی‌ها" />
+
+            <TextView
+                android:id="@+id/messageFavoritesText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:background="@drawable/bg_input_field"
+                android:padding="14dp"
+                android:text="هنوز پیامی به علاقه‌مندی‌ها اضافه نشده است."
+                android:textColor="@color/mf_text_primary"
+                android:textSize="14sp"
+                android:textDirection="firstStrong" />
+
+            <Button
+                android:id="@+id/clearFavoritesButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:background="@drawable/bg_input_field"
+                android:text="پاک‌کردن علاقه‌مندی‌ها"
+                android:textColor="@color/mf_text_secondary" />
+        </LinearLayout>
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
