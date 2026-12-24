@@ -68,6 +68,8 @@ class MainActivity : Activity() {
         private const val KEY_SOUND_FREQUENCY_HZ = "sound_frequency_hz"
         private const val KEY_SOUND_VOLUME_PERCENT = "sound_volume_percent"
         private const val KEY_AUDIO_SENSITIVITY = "audio_reception_sensitivity"
+        private const val KEY_CAMERA_LIGHT_SENSITIVITY = "camera_light_sensitivity"
+        private const val DEFAULT_CAMERA_LIGHT_SENSITIVITY = 5
         private const val DEFAULT_AUDIO_SENSITIVITY = 5
         private const val KEY_AUTO_REPEAT = "auto_repeat_transmission"
         private const val DEFAULT_SOUND_FREQUENCY_HZ = 760
@@ -128,7 +130,8 @@ class MainActivity : Activity() {
     private lateinit var cameraMorseText: TextView
     private lateinit var cameraDecodedText: TextView
     private val cameraMorseBuffer = CameraMorseReceptionBuffer()
-    private val cameraLightDetector = CameraLightStateDetector()
+    private var cameraLightSensitivity = DEFAULT_CAMERA_LIGHT_SENSITIVITY
+    private var cameraLightDetector = CameraLightStateDetector()
     private val cameraPulseDetector = CameraPulseDetector()
     private val cameraGapDetector = CameraGapDetector()
 
@@ -620,6 +623,7 @@ class MainActivity : Activity() {
         cameraLightStatus = findViewById(R.id.cameraLightStatus)
         cameraMorseText = findViewById(R.id.cameraMorseText)
         cameraDecodedText = findViewById(R.id.cameraDecodedText)
+        configureCameraLightSensitivityControl()
         cameraLightStatus.text = "وضعیت نور: هنوز تشخیص داده نشده"
         cameraMorseText.text = "کد مورس دریافتی از نور اینجا نمایش داده می‌شود."
         cameraDecodedText.text = "متن انگلیسی پس از تکمیل هر حرف اینجا نمایش داده می‌شود."
@@ -640,6 +644,38 @@ class MainActivity : Activity() {
         }
         startCameraReceptionButton.setOnClickListener { requestCameraPermissionAndStart() }
         stopCameraReceptionButton.setOnClickListener { stopCameraPreview() }
+    }
+
+    private fun configureCameraLightSensitivityControl() {
+        val value = findViewById<TextView>(R.id.cameraLightSensitivityValue)
+        val seekBar = findViewById<SeekBar>(R.id.cameraLightSensitivitySeekBar)
+        cameraLightSensitivity = appPreferences.getInt(KEY_CAMERA_LIGHT_SENSITIVITY, DEFAULT_CAMERA_LIGHT_SENSITIVITY)
+            .coerceIn(CameraLightSensitivity.MIN_LEVEL, CameraLightSensitivity.MAX_LEVEL)
+        seekBar.max = CameraLightSensitivity.MAX_LEVEL - CameraLightSensitivity.MIN_LEVEL
+        seekBar.progress = cameraLightSensitivity - CameraLightSensitivity.MIN_LEVEL
+        fun updateLabel() {
+            value.text = "حساسیت تشخیص نور: $cameraLightSensitivity از ۱۰ (${CameraLightSensitivity.description(cameraLightSensitivity)})"
+        }
+        fun applySensitivity() {
+            val thresholds = CameraLightSensitivity.thresholds(cameraLightSensitivity)
+            cameraLightDetector = CameraLightStateDetector(thresholds.onThreshold, thresholds.offThreshold)
+            cameraPulseDetector.reset()
+            cameraGapDetector.reset()
+        }
+        updateLabel()
+        applySensitivity()
+        seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                cameraLightSensitivity = (progress + CameraLightSensitivity.MIN_LEVEL)
+                    .coerceIn(CameraLightSensitivity.MIN_LEVEL, CameraLightSensitivity.MAX_LEVEL)
+                updateLabel()
+                applySensitivity()
+                if (fromUser) appPreferences.edit().putInt(KEY_CAMERA_LIGHT_SENSITIVITY, cameraLightSensitivity).apply()
+                if (::cameraLightStatus.isInitialized) cameraLightStatus.text = "حساسیت تغییر کرد؛ برای تشخیص دقیق‌تر نور، دریافت را دوباره شروع کنید."
+            }
+            override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+        })
     }
 
     private fun requestCameraPermissionAndStart() {
