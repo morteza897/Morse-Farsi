@@ -194,6 +194,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.clearInputButton).setOnClickListener {
             clearInputAndOutput()
         }
+        findViewById<Button>(R.id.pasteClipboardButton).setOnClickListener {
+            loadCopiedTextForMorse()
+        }
         findViewById<Button>(R.id.translateButton).setOnClickListener {
             confirmTranslationPrivacy()
         }
@@ -318,6 +321,42 @@ class MainActivity : Activity() {
         updateHomeStatus("آماده", R.color.mf_success)
         input.requestFocus()
         Toast.makeText(this, "متن و خروجی پاک شدند", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun loadCopiedTextForMorse() {
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = clipboard.primaryClip
+        if (clip == null || clip.itemCount == 0) {
+            Toast.makeText(this, "متنی در کلیپ‌بورد وجود ندارد.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val copiedText = buildString {
+            for (index in 0 until clip.itemCount) {
+                val itemText = clip.getItemAt(index).text?.toString().orEmpty()
+                if (itemText.isNotBlank()) {
+                    if (isNotEmpty()) append('\n')
+                    append(itemText)
+                }
+            }
+        }
+        val preparedText = MorseClipboardText.prepare(copiedText, maxInputCharacters)
+        if (preparedText == null) {
+            Toast.makeText(this, "کلیپ‌بورد متن قابل استفاده‌ای ندارد.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        input.setText(preparedText)
+        input.setSelection(input.text.length)
+        val containsPersian = preparedText.any { it in '\u0600'..'\u06ff' }
+        if (containsPersian) {
+            confirmTranslationPrivacy()
+        } else {
+            if (encodeMorse(preparedText).isBlank()) {
+                Toast.makeText(this, "متن کپی‌شده شامل نویسه‌های قابل تبدیل به مورس نیست.", Toast.LENGTH_LONG).show()
+                return
+            }
+            displayTranslationResult(preparedText, "متن کپی‌شده آماده ارسال مورس است")
+            Toast.makeText(this, "متن کپی‌شده به کد مورس تبدیل شد.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun copyTranslatedText() {
