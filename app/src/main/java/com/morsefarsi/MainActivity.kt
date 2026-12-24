@@ -379,6 +379,25 @@ class MainActivity : Activity() {
     private fun configureMessageHistory() {
         messageHistoryView = findViewById(R.id.messageHistoryText)
         refreshMessageHistory()
+        favoritesView = findViewById(R.id.messageFavoritesText)
+        refreshFavorites()
+        findViewById<Button>(R.id.addLatestFavoriteButton).setOnClickListener {
+            val latest = messageHistory.decode(appPreferences.getString(KEY_MESSAGE_HISTORY, null)).firstOrNull()
+            if (latest == null) {
+                Toast.makeText(this, "ابتدا یک پیام در تاریخچه ثبت کنید.", Toast.LENGTH_SHORT).show()
+            } else {
+                val favorites = messageHistory.decode(appPreferences.getString(KEY_FAVORITES, null))
+                val updated = favoritesManager.toggle(favorites, latest)
+                appPreferences.edit().putString(KEY_FAVORITES, messageHistory.encode(updated)).apply()
+                refreshFavorites()
+                Toast.makeText(this, if (updated.size > favorites.size) "به علاقه‌مندی‌ها اضافه شد." else "از علاقه‌مندی‌ها حذف شد.", Toast.LENGTH_SHORT).show()
+            }
+        }
+        findViewById<Button>(R.id.clearFavoritesButton).setOnClickListener {
+            appPreferences.edit().remove(KEY_FAVORITES).apply()
+            refreshFavorites()
+            Toast.makeText(this, "علاقه‌مندی‌ها پاک شدند.", Toast.LENGTH_SHORT).show()
+        }
         findViewById<Button>(R.id.clearMessageHistoryButton).setOnClickListener {
             appPreferences.edit().remove(KEY_MESSAGE_HISTORY).apply()
             refreshMessageHistory()
@@ -406,6 +425,17 @@ class MainActivity : Activity() {
                     java.text.DateFormat.SHORT, java.text.DateFormat.SHORT
                 ).format(java.util.Date(entry.timestampMs))
                 entry.direction + " • " + time + "\\n" + entry.text + "\\nمورس: " + entry.morse
+            }
+        }
+    }
+
+    private fun refreshFavorites() {
+        val entries = messageHistory.decode(appPreferences.getString(KEY_FAVORITES, null))
+        favoritesView.text = if (entries.isEmpty()) {
+            "هنوز پیامی به علاقه‌مندی‌ها اضافه نشده است."
+        } else {
+            entries.joinToString("\\n\\n") { entry ->
+                entry.direction + " • " + entry.text + "\\nمورس: " + entry.morse
             }
         }
     }
