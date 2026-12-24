@@ -129,6 +129,7 @@ class MainActivity : Activity() {
     private lateinit var cameraLightStatus: TextView
     private lateinit var cameraMorseText: TextView
     private lateinit var cameraDecodedText: TextView
+    private lateinit var cameraLiveResult: TextView
     private val cameraMorseBuffer = CameraMorseReceptionBuffer()
     private var cameraLightSensitivity = DEFAULT_CAMERA_LIGHT_SENSITIVITY
     private var cameraLightDetector = CameraLightStateDetector()
@@ -623,10 +624,12 @@ class MainActivity : Activity() {
         cameraLightStatus = findViewById(R.id.cameraLightStatus)
         cameraMorseText = findViewById(R.id.cameraMorseText)
         cameraDecodedText = findViewById(R.id.cameraDecodedText)
+        cameraLiveResult = findViewById(R.id.cameraLiveResult)
         configureCameraLightSensitivityControl()
         cameraLightStatus.text = "وضعیت نور: هنوز تشخیص داده نشده"
         cameraMorseText.text = "کد مورس دریافتی از نور اینجا نمایش داده می‌شود."
         cameraDecodedText.text = "متن انگلیسی پس از تکمیل هر حرف اینجا نمایش داده می‌شود."
+        cameraLiveResult.text = CameraLiveReceptionResult.format("", "")
         startCameraReceptionButton = findViewById(R.id.startCameraReceptionButton)
         stopCameraReceptionButton = findViewById(R.id.stopCameraReceptionButton)
         stopCameraReceptionButton.isEnabled = false
@@ -813,6 +816,7 @@ class MainActivity : Activity() {
                             cameraMorseBuffer.clear()
                             cameraMorseText.text = "در انتظار دریافت نور مورس…"
                             cameraDecodedText.text = "در انتظار دریافت پیام… "
+                            cameraLiveResult.text = CameraLiveReceptionResult.format("", "")
                             cameraLightStatus.text = "وضعیت نور: در حال بررسی…"
                             cameraReceptionStatus.text = "دوربین فعال است؛ روشن و خاموش‌شدن نور در حال تشخیص است."
                         }
@@ -899,6 +903,7 @@ class MainActivity : Activity() {
             }
             cameraMorseText.text = receivedMorse.ifEmpty { "در انتظار دریافت نور مورس…" }
             cameraDecodedText.text = decodedText.ifEmpty { "هنوز حرف کاملی دریافت نشده است." }
+            cameraLiveResult.text = CameraLiveReceptionResult.format(receivedMorse, decodedText)
             cameraLightStatus.text = buildString {
                 append("وضعیت نور: $lightLabel  •  روشنایی مرکز تصویر: $brightness از ۲۵۵")
                 if (pulseLabel != null) append("\\nآخرین علامت: $pulseLabel")
