@@ -4,6 +4,9 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -27,6 +30,7 @@ import android.graphics.ImageFormat
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
@@ -76,6 +80,7 @@ class MainActivity : Activity() {
         private const val DEFAULT_CAMERA_LIGHT_SENSITIVITY = 5
         private const val DEFAULT_AUDIO_SENSITIVITY = 5
         private const val KEY_AUTO_REPEAT = "auto_repeat_transmission"
+        private const val KEY_THEME_MODE = "theme_mode"
         private const val DEFAULT_SOUND_FREQUENCY_HZ = 760
         private const val DEFAULT_SOUND_VOLUME_PERCENT = 70
     }
@@ -154,6 +159,7 @@ class MainActivity : Activity() {
 
     private fun buildUi() {
         setContentView(R.layout.activity_main)
+        applySavedTheme()
         input = findViewById(R.id.messageInput)
         translated = findViewById(R.id.translatedText)
         morseOutput = findViewById(R.id.morseText)
@@ -311,6 +317,15 @@ class MainActivity : Activity() {
             resetActions.add { slider.progress = (currentDefault(title) - minimum).coerceIn(0, maximum - minimum) }
         }
 
+        section("ظاهر برنامه", "حالت دلخواه را انتخاب کن؛ انتخابت روی همین گوشی ذخیره می‌شود.")
+        val lightThemeCheck = CheckBox(this).apply {
+            text = "فعال‌کردن حالت روشن"
+            isChecked = MorseThemeMode.fromPreference(
+                appPreferences.getString(KEY_THEME_MODE, MorseThemeMode.DARK.preferenceValue)
+            ) == MorseThemeMode.LIGHT
+        }
+        content.addView(lightThemeCheck)
+
         section("عمومی", "تنظیمات روی همین گوشی ذخیره می‌شوند.")
         val saveCheck = CheckBox(this).apply {
             text = "ذخیره خودکار متن‌ها و خروجی‌ها"
@@ -377,11 +392,139 @@ class MainActivity : Activity() {
             addView(content)
             isFillViewport = true
         }
-        AlertDialog.Builder(this)
+        val settingsDialog = AlertDialog.Builder(this)
             .setTitle("تنظیمات Morse Farsi")
             .setView(scroll)
             .setPositiveButton("بستن", null)
             .show()
+        val palette = currentThemePalette()
+        applyThemeToTree(content, palette)
+        settingsDialog.window?.setBackgroundDrawable(ColorDrawable(palette.surface))
+        settingsDialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)
+            ?.setTextColor(palette.textPrimary)
+        lightThemeCheck.setOnCheckedChangeListener { _, enabled ->
+            val mode = if (enabled) MorseThemeMode.LIGHT else MorseThemeMode.DARK
+            appPreferences.edit().putString(KEY_THEME_MODE, mode.preferenceValue).apply()
+            settingsDialog.dismiss()
+            recreate()
+        }
+    }
+
+    private data class ThemePalette(
+        val background: Int,
+        val surface: Int,
+        val surfaceInput: Int,
+        val primary: Int,
+        val onPrimary: Int,
+        val textPrimary: Int,
+        val textSecondary: Int,
+        val textMuted: Int,
+        val outline: Int,
+        val success: Int,
+        val error: Int
+    )
+
+    private fun currentThemePalette(): ThemePalette {
+        val light = MorseThemeMode.fromPreference(
+            appPreferences.getString(KEY_THEME_MODE, MorseThemeMode.DARK.preferenceValue)
+        ) == MorseThemeMode.LIGHT
+        return if (light) ThemePalette(
+            Color.rgb(243, 247, 249),
+            Color.WHITE,
+            Color.rgb(234, 241, 244),
+            Color.rgb(8, 127, 115),
+            Color.WHITE,
+            Color.rgb(23, 35, 45),
+            Color.rgb(76, 92, 104),
+            Color.rgb(113, 128, 140),
+            Color.rgb(210, 221, 227),
+            Color.rgb(22, 134, 93),
+            Color.rgb(200, 61, 74)
+        ) else ThemePalette(
+            ContextCompat.getColor(this, R.color.mf_background),
+            ContextCompat.getColor(this, R.color.mf_surface),
+            ContextCompat.getColor(this, R.color.mf_surface_input),
+            ContextCompat.getColor(this, R.color.mf_primary),
+            ContextCompat.getColor(this, R.color.mf_on_primary),
+            ContextCompat.getColor(this, R.color.mf_text_primary),
+            ContextCompat.getColor(this, R.color.mf_text_secondary),
+            ContextCompat.getColor(this, R.color.mf_text_muted),
+            ContextCompat.getColor(this, R.color.mf_outline),
+            ContextCompat.getColor(this, R.color.mf_success),
+            ContextCompat.getColor(this, R.color.mf_error)
+        )
+    }
+
+    private fun applySavedTheme() {
+        val palette = currentThemePalette()
+        window.statusBarColor = palette.background
+        window.navigationBarColor = palette.background
+        val lightFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.decorView.systemUiVisibility = if (
+            MorseThemeMode.fromPreference(
+                appPreferences.getString(KEY_THEME_MODE, MorseThemeMode.DARK.preferenceValue)
+            ) == MorseThemeMode.LIGHT
+        ) {
+            window.decorView.systemUiVisibility or lightFlags
+        } else {
+            window.decorView.systemUiVisibility and lightFlags.inv()
+        }
+        findViewById<View>(R.id.homeScroll)?.let { root ->
+            root.setBackgroundColor(palette.background)
+            applyThemeToTree(root, palette)
+        }
+    }
+
+    private fun applyThemeToTree(view: View, palette: ThemePalette) {
+        val background = view.background?.constantState
+        val card = ContextCompat.getDrawable(this, R.drawable.bg_card)?.constantState
+        val inputField = ContextCompat.getDrawable(this, R.drawable.bg_input_field)?.constantState
+        val primaryButton = ContextCompat.getDrawable(this, R.drawable.bg_button_primary)?.constantState
+        when {
+            background != null && background == card ->
+                view.backgroundTintList = ColorStateList.valueOf(palette.surface)
+            background != null && background == inputField ->
+                view.backgroundTintList = ColorStateList.valueOf(palette.surfaceInput)
+            background != null && background == primaryButton ->
+                view.backgroundTintList = ColorStateList.valueOf(palette.primary)
+        }
+
+        if (view is TextView) {
+            val oldPrimary = ContextCompat.getColor(this, R.color.mf_text_primary)
+            val oldSecondary = ContextCompat.getColor(this, R.color.mf_text_secondary)
+            val oldMuted = ContextCompat.getColor(this, R.color.mf_text_muted)
+            val oldAccent = ContextCompat.getColor(this, R.color.mf_primary)
+            val oldOnAccent = ContextCompat.getColor(this, R.color.mf_on_primary)
+            val oldSuccess = ContextCompat.getColor(this, R.color.mf_success)
+            val oldError = ContextCompat.getColor(this, R.color.mf_error)
+            val mapped = when (view.currentTextColor) {
+                oldPrimary -> palette.textPrimary
+                oldSecondary -> palette.textSecondary
+                oldMuted -> palette.textMuted
+                oldAccent -> palette.primary
+                oldOnAccent -> palette.onPrimary
+                oldSuccess -> palette.success
+                oldError -> palette.error
+                else -> null
+            }
+            if (mapped != null) view.setTextColor(mapped)
+            if (view is EditText) {
+                val oldHint = ContextCompat.getColor(this, R.color.mf_text_muted)
+                if (view.currentHintTextColor.defaultColor == oldHint) {
+                    view.setHintTextColor(palette.textMuted)
+                }
+            }
+        }
+        if (view is CheckBox) view.buttonTintList = ColorStateList.valueOf(palette.primary)
+        if (view is SeekBar) {
+            view.progressTintList = ColorStateList.valueOf(palette.primary)
+            view.thumbTintList = ColorStateList.valueOf(palette.primary)
+        }
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                applyThemeToTree(view.getChildAt(index), palette)
+            }
+        }
     }
 
     private fun currentDefault(title: String): Int = when (title) {
