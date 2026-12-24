@@ -127,6 +127,7 @@ class MainActivity : Activity() {
     private lateinit var cameraLightStatus: TextView
     private val cameraLightDetector = CameraLightStateDetector()
     private val cameraPulseDetector = CameraPulseDetector()
+    private val cameraGapDetector = CameraGapDetector()
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -765,6 +766,7 @@ class MainActivity : Activity() {
                         runOnUiThread {
                             cameraLightDetector.reset()
                             cameraPulseDetector.reset()
+                            cameraGapDetector.reset()
                             cameraLightStatus.text = "وضعیت نور: در حال بررسی…"
                             cameraReceptionStatus.text = "دوربین فعال است؛ روشن و خاموش‌شدن نور در حال تشخیص است."
                         }
@@ -829,7 +831,9 @@ class MainActivity : Activity() {
             image.close()
         }
         val lightOn = cameraLightDetector.update(brightness) ?: return
-        val pulseSymbol = cameraPulseDetector.update(lightOn, SystemClock.elapsedRealtime(), flashUnitDurationMs)
+        val nowMs = SystemClock.elapsedRealtime()
+        val pulseSymbol = cameraPulseDetector.update(lightOn, nowMs, flashUnitDurationMs)
+        val detectedGap = cameraGapDetector.update(lightOn, nowMs, flashUnitDurationMs)
         runOnUiThread {
             if (!cameraPreviewRequested || isFinishing) return@runOnUiThread
             val lightLabel = if (lightOn) "روشن" else "خاموش"
@@ -838,9 +842,15 @@ class MainActivity : Activity() {
                 MorsePulseClassifier.Symbol.DASH -> "خط تشخیص داده شد (-)"
                 null -> null
             }
+            val gapLabel = when (detectedGap) {
+                MorseGapClassifier.Gap.LETTER -> "فاصله بین حروف تشخیص داده شد"
+                MorseGapClassifier.Gap.WORD -> "فاصله بین کلمات تشخیص داده شد"
+                null -> null
+            }
             cameraLightStatus.text = buildString {
                 append("وضعیت نور: $lightLabel  •  روشنایی مرکز تصویر: $brightness از ۲۵۵")
                 if (pulseLabel != null) append("\\nآخرین علامت: $pulseLabel")
+                if (gapLabel != null) append("\\n$gapLabel")
             }
         }
     }
@@ -864,6 +874,7 @@ class MainActivity : Activity() {
         cameraImageReader = null
         cameraLightDetector.reset()
         cameraPulseDetector.reset()
+        cameraGapDetector.reset()
         try { cameraDevice?.close() } catch (_: Exception) { }
         cameraDevice = null
         cameraThread?.quitSafely()
