@@ -291,13 +291,7 @@
                 android:text="کپی کد مورس"
                 android:contentDescription="کپی کردن کد مورس استاندارد شامل نقطه و خط در کلیپ‌بورد" />
 
-            <Button
-                android:id="@+id/shareMessageButton"
-                style="@style/MorseButton"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/mf_control_height"
-                android:layout_marginTop="@dimen/mf_space_md"
-                android:text="اشتراک‌گذاری پیام و کد مورس" />
+            
         </LinearLayout>
 
         <TextView
@@ -1110,13 +1104,7 @@
                 android:text="پاک‌کردن تاریخچه پیام‌ها"
                 android:textColor="@color/mf_text_secondary" />
 
-            <Button
-                android:id="@+id/shareLatestHistoryButton"
-                style="@style/MorseButton"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/mf_control_height"
-                android:layout_marginTop="@dimen/mf_space_md"
-                android:text="اشتراک‌گذاری آخرین پیام تاریخچه" />
+            
         </LinearLayout>
 
 
@@ -1174,13 +1162,7 @@
                 android:text="پاک‌کردن علاقه‌مندی‌ها"
                 android:textColor="@color/mf_text_secondary" />
 
-            <Button
-                android:id="@+id/shareLatestFavoriteButton"
-                style="@style/MorseButton"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/mf_control_height"
-                android:layout_marginTop="@dimen/mf_space_md"
-                android:text="اشتراک‌گذاری آخرین پیام موردعلاقه" />
+            
         </LinearLayout>
 
         <TextView
