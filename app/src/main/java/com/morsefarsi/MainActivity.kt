@@ -52,6 +52,10 @@ class MainActivity : Activity() {
         private const val DEFAULT_FLASH_DASH_MS = 540
         private const val MIN_FLASH_UNIT_MS = 50
         private const val MAX_FLASH_UNIT_MS = 1000
+        private const val KEY_SOUND_FREQUENCY_HZ = "sound_frequency_hz"
+        private const val KEY_SOUND_VOLUME_PERCENT = "sound_volume_percent"
+        private const val DEFAULT_SOUND_FREQUENCY_HZ = 760
+        private const val DEFAULT_SOUND_VOLUME_PERCENT = 70
     }
 
     private lateinit var input: EditText
@@ -70,6 +74,10 @@ class MainActivity : Activity() {
     private lateinit var flashDashValue: TextView
     private var flashDotDurationMs = DEFAULT_FLASH_DOT_MS
     private var flashDashDurationMs = DEFAULT_FLASH_DASH_MS
+    private var soundFrequencyHz = DEFAULT_SOUND_FREQUENCY_HZ
+    private var soundVolumePercent = DEFAULT_SOUND_VOLUME_PERCENT
+    private lateinit var soundFrequencyValue: TextView
+    private lateinit var soundVolumeValue: TextView
     private var translationIsEditable = false
     private var updatingTranslationProgrammatically = false
     private var translationRequestId = 0
@@ -153,6 +161,7 @@ class MainActivity : Activity() {
 
         configureFlashSpeedControl()
         configureFlashSymbolDurations()
+        configureSoundControls()
 
         findViewById<Button>(R.id.decodeMorseButton).setOnClickListener {
             val encoded = findViewById<EditText>(R.id.morseInput).text.toString()
@@ -371,6 +380,50 @@ class MainActivity : Activity() {
         flashSpeedValue.text = "مدت هر واحد مورس: $flashUnitDurationMs میلی‌ثانیه"
     }
 
+
+    private fun configureSoundControls() {
+        soundFrequencyHz = appPreferences.getInt(KEY_SOUND_FREQUENCY_HZ, DEFAULT_SOUND_FREQUENCY_HZ)
+            .coerceIn(MorseSoundSettings.MIN_FREQUENCY_HZ, MorseSoundSettings.MAX_FREQUENCY_HZ)
+        soundVolumePercent = appPreferences.getInt(KEY_SOUND_VOLUME_PERCENT, DEFAULT_SOUND_VOLUME_PERCENT)
+            .coerceIn(MorseSoundSettings.MIN_VOLUME_PERCENT, MorseSoundSettings.MAX_VOLUME_PERCENT)
+        soundFrequencyValue = findViewById(R.id.soundFrequencyValue)
+        soundVolumeValue = findViewById(R.id.soundVolumeValue)
+        val frequencySeekBar = findViewById<SeekBar>(R.id.soundFrequencySeekBar)
+        val volumeSeekBar = findViewById<SeekBar>(R.id.soundVolumeSeekBar)
+        frequencySeekBar.max = MorseSoundSettings.MAX_FREQUENCY_HZ - MorseSoundSettings.MIN_FREQUENCY_HZ
+        frequencySeekBar.progress = soundFrequencyHz - MorseSoundSettings.MIN_FREQUENCY_HZ
+        volumeSeekBar.max = MorseSoundSettings.MAX_VOLUME_PERCENT
+        volumeSeekBar.progress = soundVolumePercent
+        updateSoundLabels()
+        frequencySeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                soundFrequencyHz = (progress + MorseSoundSettings.MIN_FREQUENCY_HZ)
+                    .coerceIn(MorseSoundSettings.MIN_FREQUENCY_HZ, MorseSoundSettings.MAX_FREQUENCY_HZ)
+                updateSoundLabels()
+                if (fromUser) appPreferences.edit().putInt(KEY_SOUND_FREQUENCY_HZ, soundFrequencyHz).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+        volumeSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                soundVolumePercent = progress.coerceIn(
+                    MorseSoundSettings.MIN_VOLUME_PERCENT,
+                    MorseSoundSettings.MAX_VOLUME_PERCENT
+                )
+                updateSoundLabels()
+                if (fromUser) appPreferences.edit().putInt(KEY_SOUND_VOLUME_PERCENT, soundVolumePercent).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+    }
+
+    private fun updateSoundLabels() {
+        soundFrequencyValue.text = "فرکانس بوق: $soundFrequencyHz هرتز"
+        soundVolumeValue.text = "بلندی بوق: $soundVolumePercent درصد"
+    }
+
     private fun updateTransmissionStatus(message: String, colorRes: Int) {
         transmissionStatus.text = message
         transmissionStatus.setTextColor(ContextCompat.getColor(this, colorRes))
@@ -496,6 +549,9 @@ class MainActivity : Activity() {
             var failed = false
             try {
                 val sampleRate = 16000
+                val frequencyHz = soundFrequencyHz
+                val volumePercent = soundVolumePercent
+                val amplitude = MorseSoundSettings.amplitude(volumePercent)
                 val minBuffer = AudioTrack.getMinBufferSize(
                     sampleRate,
                     AudioFormat.CHANNEL_OUT_MONO,
@@ -530,7 +586,7 @@ class MainActivity : Activity() {
                         val count = minOf(chunkSize, remainingSamples)
                         val samples = ShortArray(count) { sampleIndex ->
                             if (segment.toneOn) {
-                                (sin(2.0 * PI * 760.0 * (sampleOffset + sampleIndex) / sampleRate) * 9000)
+                                (sin(2.0 * PI * frequencyHz * (sampleOffset + sampleIndex) / sampleRate) * amplitude)
                                     .toInt().toShort()
                             } else {
                                 0
