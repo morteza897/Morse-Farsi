@@ -55,6 +55,7 @@ class MainActivity : Activity() {
     companion object {
         private const val KEY_AUTO_SAVE = "auto_save_enabled"
         private const val KEY_MESSAGE_HISTORY = "message_history"
+        private const val KEY_FAVORITES = "message_favorites"
         private const val KEY_INPUT = "saved_input"
         private const val KEY_TRANSLATED = "saved_translation"
         private const val KEY_MORSE = "saved_morse"
@@ -87,6 +88,8 @@ class MainActivity : Activity() {
     private val appPreferences by lazy { getSharedPreferences("morse_farsi_preferences", Context.MODE_PRIVATE) }
     private val messageHistory = MorseMessageHistory()
     private lateinit var messageHistoryView: TextView
+    private lateinit var favoritesView: TextView
+    private val favoritesManager = MorseFavorites()
     private val maxInputCharacters = 2000
     private var currentMorse = ""
     private var flashUnitDurationMs = DEFAULT_FLASH_UNIT_MS
