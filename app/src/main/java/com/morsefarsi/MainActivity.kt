@@ -83,6 +83,8 @@ class MainActivity : Activity() {
     private var updatingTranslationProgrammatically = false
     private var translationRequestId = 0
     private var transmissionJob: Job? = null
+    @Volatile private var activeTorchManager: CameraManager? = null
+    @Volatile private var activeTorchCameraId: String? = null
     private lateinit var stopTransmissionButton: Button
     private lateinit var transmissionStatus: TextView
     private lateinit var autoRepeatCheckBox: CheckBox
@@ -485,6 +487,8 @@ class MainActivity : Activity() {
             Toast.makeText(this, "فلش دوربین در دسترس نیست", Toast.LENGTH_LONG).show()
             return
         }
+        activeTorchManager = manager
+        activeTorchCameraId = cameraId
         setTransmissionRunning(true)
         updateTransmissionStatus("در حال ارسال با فلش…", R.color.mf_primary)
         transmissionJob = CoroutineScope(Dispatchers.Default).launch {
@@ -499,10 +503,13 @@ class MainActivity : Activity() {
                     withContext(Dispatchers.Main) {
                         updateTransmissionStatus("ارسال با فلش: بخش ${index + 1} از ${intervals.size}", R.color.mf_primary)
                     }
-                    manager.setTorchMode(cameraId, interval.torchOn)
+                    withContext(Dispatchers.Main) {
+                        if (!isActive) throw CancellationException("Transmission cancelled")
+                        manager.setTorchMode(cameraId, interval.torchOn)
+                    }
                     delay(interval.durationMs.toLong())
                     }
-                    manager.setTorchMode(cameraId, false)
+                    withContext(Dispatchers.Main) { manager.setTorchMode(cameraId, false) }
                     if (isActive && repeatEnabled) delay(MorseRepeatSettings.messageGapMs(flashUnitDurationMs).toLong())
                 } while (isActive && repeatEnabled)
                 completed = isActive
@@ -515,8 +522,8 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "ارسال با فلش ناموفق بود", Toast.LENGTH_LONG).show()
                 }
             } finally {
-                try { manager.setTorchMode(cameraId, false) } catch (_: Exception) { }
                 withContext(NonCancellable + Dispatchers.Main) {
+                    forceTorchOff()
                     setTransmissionRunning(false)
                     updateTransmissionStatus(
                         if (completed) "ارسال با فلش کامل شد" else if (failed) "خطا در ارسال با فلش" else "ارسال با فلش متوقف شد",
@@ -528,7 +535,33 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun forceTorchOff() {
+        val manager = activeTorchManager
+        val cameraId = activeTorchCameraId
+        if (manager != null && cameraId != null) {
+            try { manager.setTorchMode(cameraId, false) } catch (_: Exception) { }
+        }
+        activeTorchManager = null
+        activeTorchCameraId = null
+    }
+
+    private fun stopAndReleaseTransmission() {
+        transmissionJob?.cancel()
+        forceTorchOff()
+    }
+
+    override fun onPause() {
+        stopAndReleaseTransmission()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        stopAndReleaseTransmission()
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        stopAndReleaseTransmission()
         super.onDestroy()
     }
 
