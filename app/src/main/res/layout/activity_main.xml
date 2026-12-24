@@ -569,6 +569,29 @@
                 android:contentDescription="نمایش زنده کد مورس دریافت‌شده با نقطه، خط، فاصله حروف و جداکننده کلمات" />
 
             <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_lg"
+                android:text="متن انگلیسی دریافتی"
+                android:textColor="@color/mf_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/liveDecodedText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_sm"
+                android:background="@drawable/bg_input_field"
+                android:fontFamily="sans-serif"
+                android:padding="14dp"
+                android:text="متن انگلیسی پس از کامل‌شدن هر حرف نمایش داده می‌شود."
+                android:textColor="@color/mf_text_primary"
+                android:textDirection="ltr"
+                android:textSize="18sp"
+                android:contentDescription="متن انگلیسی رمزگشایی‌شده از صدای مورس دریافتی" />
+
+            <TextView
                 android:id="@+id/audioReceptionLevel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
