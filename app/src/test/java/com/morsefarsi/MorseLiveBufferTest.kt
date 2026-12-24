@@ -5,6 +5,20 @@ import org.junit.Test
 
 class MorseLiveBufferTest {
     @Test
+    fun clearsPreviouslyReceivedSymbolsAndSeparators() {
+        val buffer = MorseLiveBuffer()
+        buffer.append(MorsePulseClassifier.Symbol.DOT)
+        buffer.markGap(MorseGapClassifier.Gap.WORD)
+        buffer.append(MorsePulseClassifier.Symbol.DASH)
+
+        buffer.clear()
+
+        assertEquals("", buffer.text())
+        buffer.append(MorsePulseClassifier.Symbol.DOT)
+        assertEquals(".", buffer.text())
+    }
+
+    @Test
     fun appendsDotsAndDashesInArrivalOrder() {
         val buffer = MorseLiveBuffer()
         buffer.append(MorsePulseClassifier.Symbol.DOT)
