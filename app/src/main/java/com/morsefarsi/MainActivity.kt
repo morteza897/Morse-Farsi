@@ -435,7 +435,7 @@ class MainActivity : Activity() {
                 for ((index, interval) in intervals.withIndex()) {
                     if (!isActive) break
                     withContext(Dispatchers.Main) {
-                        updateTransmissionStatus("ارسال با فلش: بخش \${index + 1} از \${intervals.size}", R.color.mf_primary)
+                        updateTransmissionStatus("ارسال با فلش: بخش ${index + 1} از ${intervals.size}", R.color.mf_primary)
                     }
                     manager.setTorchMode(cameraId, interval.torchOn)
                     delay(interval.durationMs.toLong())
@@ -492,7 +492,7 @@ class MainActivity : Activity() {
                 for ((index, symbol) in morseToSend.withIndex()) {
                     if (!isActive) break
                     withContext(Dispatchers.Main) {
-                        updateTransmissionStatus("ارسال صوتی: نویسه \${index + 1} از \${morseToSend.length}", R.color.mf_primary)
+                        updateTransmissionStatus("ارسال صوتی: نویسه ${index + 1} از ${morseToSend.length}", R.color.mf_primary)
                     }
                     when (symbol) {
                         '.', '-' -> {
