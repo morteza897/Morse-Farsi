@@ -648,8 +648,19 @@ class MainActivity : Activity() {
                     }
                     val rms = kotlin.math.sqrt(sumSquares / count).toInt()
                     val levelPercent = (rms * 100 / 12000).coerceIn(0, 100)
+                    val toneDetected = MorseToneDetector.detect(
+                        samples,
+                        count,
+                        sampleRate,
+                        soundFrequencyHz
+                    )
                     withContext(Dispatchers.Main) {
                         audioReceptionLevel.text = "سطح صدای ورودی: $levelPercent٪"
+                        audioReceptionStatus.text = if (toneDetected) {
+                            "بوق مورس شناسایی شد؛ آماده تشخیص نقطه و خط."
+                        } else {
+                            "میکروفون فعال است؛ در انتظار بوق مورس…"
+                        }
                     }
                 }
             } catch (cancelled: CancellationException) {
