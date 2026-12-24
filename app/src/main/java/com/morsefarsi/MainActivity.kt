@@ -7,6 +7,15 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraManager
+import android.hardware.camera2.CameraAccessException
+import android.hardware.camera2.CameraCaptureSession
+import android.hardware.camera2.CameraDevice
+import android.hardware.camera2.CaptureRequest
+import android.graphics.SurfaceTexture
+import android.os.Handler
+import android.os.HandlerThread
+import android.view.Surface
+import android.view.TextureView
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.AudioManager
@@ -103,6 +112,15 @@ class MainActivity : Activity() {
     private lateinit var liveDecodedText: TextView
     private lateinit var startAudioReceptionButton: Button
     private lateinit var stopAudioReceptionButton: Button
+    private lateinit var cameraPreview: TextureView
+    private lateinit var cameraReceptionStatus: TextView
+    private lateinit var startCameraReceptionButton: Button
+    private lateinit var stopCameraReceptionButton: Button
+    private var cameraPreviewRequested = false
+    private var cameraDevice: CameraDevice? = null
+    private var cameraCaptureSession: CameraCaptureSession? = null
+    private var cameraThread: HandlerThread? = null
+    private var cameraHandler: Handler? = null
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -185,6 +203,7 @@ class MainActivity : Activity() {
         configureFlashSymbolDurations()
         configureSoundControls()
         configureAudioReceptionControls()
+        configureCameraReceptionControls()
 
         findViewById<Button>(R.id.decodeMorseButton).setOnClickListener {
             val encoded = findViewById<EditText>(R.id.morseInput).text.toString()
@@ -569,6 +588,7 @@ class MainActivity : Activity() {
     override fun onPause() {
         stopAndReleaseTransmission()
         stopAudioReception()
+        stopCameraPreview()
         super.onPause()
     }
 
@@ -579,9 +599,203 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         stopAndReleaseTransmission()
+        stopCameraPreview()
         super.onDestroy()
     }
 
+
+    private fun configureCameraReceptionControls() {
+        cameraPreview = findViewById(R.id.cameraReceptionPreview)
+        cameraReceptionStatus = findViewById(R.id.cameraReceptionStatus)
+        startCameraReceptionButton = findViewById(R.id.startCameraReceptionButton)
+        stopCameraReceptionButton = findViewById(R.id.stopCameraReceptionButton)
+        stopCameraReceptionButton.isEnabled = false
+        cameraReceptionStatus.text = "آماده استفاده از دوربین"
+        cameraPreview.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
+                if (cameraPreviewRequested) openCameraForPreview()
+            }
+            override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) = Unit
+            override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
+                closeCameraResources()
+                return true
+            }
+            override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
+        }
+        startCameraReceptionButton.setOnClickListener { requestCameraPermissionAndStart() }
+        stopCameraReceptionButton.setOnClickListener { stopCameraPreview() }
+    }
+
+    private fun requestCameraPermissionAndStart() {
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+            cameraReceptionStatus.text = "این دستگاه دوربین پشتیبانی‌شده‌ای ندارد."
+            return
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 44)
+            return
+        }
+        startCameraPreview()
+    }
+
+    private fun startCameraPreview() {
+        if (cameraPreviewRequested) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestCameraPermissionAndStart()
+            return
+        }
+        cameraPreviewRequested = true
+        startCameraReceptionButton.isEnabled = false
+        stopCameraReceptionButton.isEnabled = true
+        cameraReceptionStatus.text = "در حال آماده‌سازی دوربین…"
+        if (cameraPreview.isAvailable) {
+            openCameraForPreview()
+        } else {
+            cameraReceptionStatus.text = "در انتظار آماده‌شدن پیش‌نمایش دوربین…"
+        }
+    }
+
+    private fun openCameraForPreview() {
+        if (!cameraPreviewRequested || cameraDevice != null) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            cameraReceptionStatus.text = "مجوز دوربین در دسترس نیست."
+            stopCameraPreview()
+            return
+        }
+        try {
+            val manager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            val cameraId = manager.cameraIdList.firstOrNull { id ->
+                manager.getCameraCharacteristics(id).get(
+                    android.hardware.camera2.CameraCharacteristics.LENS_FACING
+                ) == android.hardware.camera2.CameraCharacteristics.LENS_FACING_BACK
+            } ?: manager.cameraIdList.firstOrNull()
+            if (cameraId == null) {
+                cameraReceptionStatus.text = "هیچ دوربینی برای دریافت نور پیدا نشد."
+                stopCameraPreview()
+                return
+            }
+            val characteristics = manager.getCameraCharacteristics(cameraId)
+            val map = characteristics.get(
+                android.hardware.camera2.CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP
+            )
+            val previewSize = map?.getOutputSizes(SurfaceTexture::class.java)
+                ?.minByOrNull { it.width.toLong() * it.height.toLong() }
+            cameraThread = HandlerThread("MorseCameraPreview").also { it.start() }
+            cameraHandler = Handler(cameraThread!!.looper)
+            cameraPreview.surfaceTexture?.setDefaultBufferSize(
+                previewSize?.width ?: 640,
+                previewSize?.height ?: 480
+            )
+            manager.openCamera(cameraId, object : CameraDevice.StateCallback() {
+                override fun onOpened(camera: CameraDevice) {
+                    if (!cameraPreviewRequested) {
+                        camera.close()
+                        return
+                    }
+                    cameraDevice = camera
+                    createCameraPreviewSession(camera)
+                }
+
+                override fun onDisconnected(camera: CameraDevice) {
+                    camera.close()
+                    if (cameraDevice === camera) cameraDevice = null
+                    runOnUiThread {
+                        cameraReceptionStatus.text = "اتصال دوربین قطع شد."
+                        stopCameraPreview()
+                    }
+                }
+
+                override fun onError(camera: CameraDevice, error: Int) {
+                    camera.close()
+                    if (cameraDevice === camera) cameraDevice = null
+                    runOnUiThread {
+                        cameraReceptionStatus.text = "خطا در بازکردن دوربین (کد $error)."
+                        stopCameraPreview()
+                    }
+                }
+            }, cameraHandler)
+        } catch (error: SecurityException) {
+            cameraReceptionStatus.text = "دسترسی به دوربین مجاز نیست."
+            stopCameraPreview()
+        } catch (error: CameraAccessException) {
+            cameraReceptionStatus.text = "دوربین در دسترس نیست: \${error.message ?: "خطای دسترسی"}"
+            stopCameraPreview()
+        } catch (error: Exception) {
+            cameraReceptionStatus.text = "آماده‌سازی دوربین ناموفق بود: \${error.message ?: "خطای نامشخص"}"
+            stopCameraPreview()
+        }
+    }
+
+    private fun createCameraPreviewSession(camera: CameraDevice) {
+        val texture = cameraPreview.surfaceTexture ?: return
+        val surface = Surface(texture)
+        try {
+            camera.createCaptureSession(listOf(surface), object : CameraCaptureSession.StateCallback() {
+                override fun onConfigured(session: CameraCaptureSession) {
+                    if (!cameraPreviewRequested || cameraDevice !== camera) {
+                        session.close()
+                        surface.release()
+                        return
+                    }
+                    cameraCaptureSession = session
+                    try {
+                        val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
+                            addTarget(surface)
+                            set(
+                                CaptureRequest.CONTROL_MODE,
+                                android.hardware.camera2.CameraMetadata.CONTROL_MODE_AUTO
+                            )
+                        }.build()
+                        session.setRepeatingRequest(request, null, cameraHandler)
+                        runOnUiThread {
+                            cameraReceptionStatus.text = "دوربین فعال است؛ تصویر زنده آماده دریافت نور است."
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            cameraReceptionStatus.text = "شروع پیش‌نمایش دوربین ناموفق بود: \${error.message ?: "خطا"}"
+                            stopCameraPreview()
+                        }
+                    }
+                }
+
+                override fun onConfigureFailed(session: CameraCaptureSession) {
+                    session.close()
+                    surface.release()
+                    runOnUiThread {
+                        cameraReceptionStatus.text = "پیکربندی پیش‌نمایش دوربین ناموفق بود."
+                        stopCameraPreview()
+                    }
+                }
+            }, cameraHandler)
+        } catch (error: Exception) {
+            surface.release()
+            runOnUiThread {
+                cameraReceptionStatus.text = "ساخت پیش‌نمایش دوربین ناموفق بود."
+                stopCameraPreview()
+            }
+        }
+    }
+
+    private fun stopCameraPreview() {
+        cameraPreviewRequested = false
+        closeCameraResources()
+        if (::startCameraReceptionButton.isInitialized) startCameraReceptionButton.isEnabled = true
+        if (::stopCameraReceptionButton.isInitialized) stopCameraReceptionButton.isEnabled = false
+        if (::cameraReceptionStatus.isInitialized && !isFinishing) {
+            cameraReceptionStatus.text = "دریافت نور با دوربین متوقف شد."
+        }
+    }
+
+    private fun closeCameraResources() {
+        try { cameraCaptureSession?.stopRepeating() } catch (_: Exception) { }
+        try { cameraCaptureSession?.close() } catch (_: Exception) { }
+        cameraCaptureSession = null
+        try { cameraDevice?.close() } catch (_: Exception) { }
+        cameraDevice = null
+        cameraThread?.quitSafely()
+        cameraThread = null
+        cameraHandler = null
+    }
 
     private fun configureAudioReceptionControls() {
         startAudioReceptionButton = findViewById(R.id.startAudioReceptionButton)
@@ -640,6 +854,14 @@ class MainActivity : Activity() {
                 startAudioReception()
             } else {
                 Toast.makeText(this, "برای دریافت مورس، اجازه استفاده از میکروفون لازم است.", Toast.LENGTH_LONG).show()
+            }
+        }
+        if (requestCode == 44) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startCameraPreview()
+            } else {
+                cameraReceptionStatus.text = "اجازه استفاده از دوربین داده نشد."
+                Toast.makeText(this, "برای دریافت مورس با نور، اجازه استفاده از دوربین لازم است.", Toast.LENGTH_LONG).show()
             }
         }
     }
