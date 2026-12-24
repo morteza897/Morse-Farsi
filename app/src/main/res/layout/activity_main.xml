@@ -662,6 +662,25 @@
                 android:background="@android:color/black"
                 android:contentDescription="پیش‌نمایش زنده دوربین برای دریافت نور مورس" />
 
+            <TextView
+                android:id="@+id/cameraLightSensitivityValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:text="حساسیت تشخیص نور: ۵ از ۱۰ (متوسط)"
+                android:textColor="@color/mf_text_secondary"
+                android:textSize="14sp" />
+
+            <SeekBar
+                android:id="@+id/cameraLightSensitivitySeekBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="9"
+                android:progress="4"
+                android:contentDescription="تنظیم حساسیت تشخیص روشنایی نور مورس از ۱ کم تا ۱۰ زیاد"
+                android:progressTint="@color/mf_primary"
+                android:thumbTint="@color/mf_primary" />
+
             <Button
                 android:id="@+id/startCameraReceptionButton"
                 style="@style/MorseButton"
