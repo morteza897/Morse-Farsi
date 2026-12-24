@@ -6,7 +6,6 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.drawable.ColorDrawable
-import android.content.Intent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.pm.PackageManager
@@ -307,9 +306,6 @@ class MainActivity : Activity() {
         }
         findViewById<Button>(R.id.copyTranslationButton).setOnClickListener {
             copyTranslatedText()
-        }
-        findViewById<Button>(R.id.shareMessageButton).setOnClickListener {
-            shareMessage("پیام فعلی", translated.text.toString(), currentMorse)
         }
         findViewById<Button>(R.id.copyMorseButton).setOnClickListener {
             copyMorseCode()
@@ -895,16 +891,6 @@ class MainActivity : Activity() {
         refreshMessageHistory()
         favoritesView = findViewById(R.id.messageFavoritesText)
         refreshFavorites()
-        findViewById<Button>(R.id.shareLatestHistoryButton).setOnClickListener {
-            val latest = messageHistory.decode(appPreferences.getString(KEY_MESSAGE_HISTORY, null)).firstOrNull()
-            if (latest == null) Toast.makeText(this, "تاریخچه پیامی برای اشتراک‌گذاری ندارد.", Toast.LENGTH_SHORT).show()
-            else shareMessage(latest.direction, latest.text, latest.morse)
-        }
-        findViewById<Button>(R.id.shareLatestFavoriteButton).setOnClickListener {
-            val latest = messageHistory.decode(appPreferences.getString(KEY_FAVORITES, null)).firstOrNull()
-            if (latest == null) Toast.makeText(this, "پیام موردعلاقه‌ای برای اشتراک‌گذاری وجود ندارد.", Toast.LENGTH_SHORT).show()
-            else shareMessage(latest.direction, latest.text, latest.morse)
-        }
         findViewById<Button>(R.id.addLatestFavoriteButton).setOnClickListener {
             val latest = messageHistory.decode(appPreferences.getString(KEY_MESSAGE_HISTORY, null)).firstOrNull()
             if (latest == null) {
@@ -927,19 +913,6 @@ class MainActivity : Activity() {
             refreshMessageHistory()
             Toast.makeText(this, "تاریخچه پیام‌ها پاک شد.", Toast.LENGTH_SHORT).show()
         }
-    }
-
-    private fun shareMessage(direction: String, text: String, morse: String) {
-        val payload = MorseShareFormatter.format(direction, text, morse)
-        if (payload.isBlank()) {
-            Toast.makeText(this, "پیامی برای اشتراک‌گذاری وجود ندارد.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, payload)
-        }
-        startActivity(Intent.createChooser(sendIntent, "اشتراک‌گذاری پیام مورس"))
     }
 
     private fun addMessageToHistory(direction: String, text: String, morse: String) {
