@@ -293,6 +293,79 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/mf_space_xl"
+            android:text="تبدیل سریع متن انگلیسی به مورس"
+            android:textColor="@color/mf_text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_md"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="@dimen/mf_space_lg">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="متن انگلیسی را وارد کن؛ بدون ترجمه یا اینترنت، کد مورس فوراً روی همین گوشی ساخته می‌شود."
+                android:textColor="@color/mf_text_muted"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/quickEnglishInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:background="@drawable/bg_input_field"
+                android:gravity="top|start"
+                android:hint="مثلاً: HELLO WORLD 123"
+                android:inputType="textMultiLine|textCapCharacters|textNoSuggestions"
+                android:maxLength="2000"
+                android:minHeight="88dp"
+                android:padding="12dp"
+                android:textColor="@color/mf_text_primary"
+                android:textColorHint="@color/mf_text_muted"
+                android:textDirection="ltr"
+                android:textAlignment="viewStart"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/quickEnglishStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_sm"
+                android:text="آماده تبدیل سریع"
+                android:textColor="@color/mf_text_muted"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/quickEnglishMorse"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:background="@drawable/bg_input_field"
+                android:fontFamily="monospace"
+                android:padding="14dp"
+                android:text="کد مورس اینجا نمایش داده می‌شود."
+                android:textColor="@color/mf_primary"
+                android:textDirection="ltr"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/copyQuickEnglishMorseButton"
+                style="@style/MorseButton"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/mf_control_height"
+                android:layout_marginTop="@dimen/mf_space_md"
+                android:text="کپی کد مورس سریع" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mf_space_xl"
             android:text="تبدیل مورس به متن انگلیسی"
             android:textColor="@color/mf_text_primary"
             android:textSize="18sp"
