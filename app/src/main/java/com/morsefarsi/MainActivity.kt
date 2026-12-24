@@ -236,6 +236,7 @@ class MainActivity : Activity() {
         configureMessageHistory()
         configureMorseTrainingControls()
         configureMorseAlphabetTable()
+        configureQuickEnglishConversion()
 
         findViewById<Button>(R.id.decodeMorseButton).setOnClickListener {
             val encoded = findViewById<EditText>(R.id.morseInput).text.toString()
@@ -249,6 +250,54 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun configureQuickEnglishConversion() {
+        val source = findViewById<EditText>(R.id.quickEnglishInput)
+        val output = findViewById<TextView>(R.id.quickEnglishMorse)
+        val status = findViewById<TextView>(R.id.quickEnglishStatus)
+        val copyButton = findViewById<Button>(R.id.copyQuickEnglishMorseButton)
+
+        fun refresh(text: String) {
+            val result = try {
+                MorseQuickConverter.convert(text)
+            } catch (error: IllegalArgumentException) {
+                output.text = "متن بیش از حد مجاز است."
+                status.text = error.message.orEmpty()
+                copyButton.isEnabled = false
+                return
+            }
+            output.text = result.morse.ifEmpty {
+                "کد مورس اینجا نمایش داده می‌شود."
+            }
+            status.text = when {
+                text.isBlank() -> "آماده تبدیل سریع"
+                !result.hasOutput -> "هیچ نویسه انگلیسی یا علامت پشتیبانی‌شده‌ای پیدا نشد."
+                result.ignoredCharacters > 0 ->
+                    "تبدیل آفلاین انجام شد؛ ${result.ignoredCharacters} نویسه پشتیبانی‌نشده نادیده گرفته شد."
+                else -> "تبدیل فوری و کاملاً آفلاین انجام شد."
+            }
+            copyButton.isEnabled = result.hasOutput
+        }
+
+        source.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
+                refresh(text?.toString().orEmpty())
+            }
+            override fun afterTextChanged(editable: Editable?) = Unit
+        })
+        copyButton.setOnClickListener {
+            val code = MorseQuickConverter.convert(source.text.toString()).morse
+            if (code.isBlank()) {
+                Toast.makeText(this, "ابتدا متن انگلیسی وارد کنید.", Toast.LENGTH_SHORT).show()
+            } else {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Quick Morse code", code))
+                Toast.makeText(this, "کد مورس سریع کپی شد.", Toast.LENGTH_SHORT).show()
+            }
+        }
+        refresh(source.text.toString())
     }
 
     private fun configureMorseAlphabetTable() {
