@@ -94,6 +94,7 @@ class MainActivity : Activity() {
     @Volatile private var activeAudioRecorder: AudioRecord? = null
     private lateinit var audioReceptionStatus: TextView
     private lateinit var audioReceptionLevel: TextView
+    private lateinit var liveMorseText: TextView
     private lateinit var startAudioReceptionButton: Button
     private lateinit var stopAudioReceptionButton: Button
 
@@ -581,8 +582,10 @@ class MainActivity : Activity() {
         stopAudioReceptionButton = findViewById(R.id.stopAudioReceptionButton)
         audioReceptionStatus = findViewById(R.id.audioReceptionStatus)
         audioReceptionLevel = findViewById(R.id.audioReceptionLevel)
+        liveMorseText = findViewById(R.id.liveMorseText)
         stopAudioReceptionButton.isEnabled = false
         audioReceptionStatus.text = "آماده دریافت صدا"
+        liveMorseText.text = "کد مورس دریافتی اینجا به‌صورت زنده نمایش داده می‌شود."
         startAudioReceptionButton.setOnClickListener { requestAudioReceptionPermissionAndStart() }
         stopAudioReceptionButton.setOnClickListener { stopAudioReception() }
     }
@@ -639,11 +642,16 @@ class MainActivity : Activity() {
                 }
                 // 256-sample frames provide ~16 ms timing resolution at 16 kHz.
                 val samples = ShortArray(256)
+                val liveMorseBuffer = MorseLiveBuffer()
+                withContext(Dispatchers.Main) {
+                    liveMorseText.text = "در انتظار دریافت کد مورس…"
+                }
                 var toneStartMs: Long? = null
                 var lastToneMs: Long? = null
                 var lastSymbolLabel = ""
                 var lastPulseEndMs: Long? = null
                 var lastGapLabel = ""
+                var recordedGapLevel = 0
                 val pulseUnitMs = MorseSoundPattern.DEFAULT_UNIT_MS
                 while (isActive) {
                     val count = recorder.read(samples, 0, samples.size, AudioRecord.READ_BLOCKING)
@@ -670,6 +678,7 @@ class MainActivity : Activity() {
                             toneStartMs = nowMs
                             lastPulseEndMs = null
                             lastGapLabel = ""
+                            recordedGapLevel = 0
                         }
                         lastToneMs = nowMs
                     } else {
@@ -679,6 +688,7 @@ class MainActivity : Activity() {
                         if (startMs != null && endMs != null && nowMs - endMs >= 40L) {
                             val durationMs = (endMs - startMs).coerceAtLeast(1L).toInt()
                             newlyClassified = MorsePulseClassifier.classify(durationMs, pulseUnitMs)
+                            if (newlyClassified != null) liveMorseBuffer.append(newlyClassified!!)
                             lastSymbolLabel = if (newlyClassified == MorsePulseClassifier.Symbol.DOT) "نقطه" else "خط"
                             lastPulseEndMs = endMs
                             toneStartMs = null
@@ -688,6 +698,15 @@ class MainActivity : Activity() {
                         if (toneStartMs == null && pulseEnd != null) {
                             val gapDurationMs = (nowMs - pulseEnd).coerceAtLeast(0L).toInt()
                             newlyDetectedGap = MorseGapClassifier.classify(gapDurationMs, pulseUnitMs)
+                            val gapLevel = when (newlyDetectedGap) {
+                                MorseGapClassifier.Gap.LETTER -> 1
+                                MorseGapClassifier.Gap.WORD -> 2
+                                null -> 0
+                            }
+                            if (gapLevel > recordedGapLevel) {
+                                liveMorseBuffer.markGap(newlyDetectedGap!!)
+                                recordedGapLevel = gapLevel
+                            }
                             if (newlyDetectedGap != null) {
                                 lastGapLabel = if (newlyDetectedGap == MorseGapClassifier.Gap.WORD) "فاصله بین کلمات" else "فاصله بین حروف"
                             }
@@ -695,6 +714,7 @@ class MainActivity : Activity() {
                     }
                     withContext(Dispatchers.Main) {
                         audioReceptionLevel.text = "سطح صدای ورودی: $levelPercent٪"
+                        liveMorseText.text = liveMorseBuffer.text().ifEmpty { "در انتظار دریافت کد مورس…" }
                         audioReceptionStatus.text = when {
                             toneDetected -> "بوق مورس شناسایی شد؛ در حال اندازه‌گیری مدت…"
                             newlyDetectedGap == MorseGapClassifier.Gap.WORD -> "فاصله بین کلمات تشخیص داده شد."
