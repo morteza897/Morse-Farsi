@@ -400,7 +400,7 @@ class MainActivity : Activity() {
         val palette = currentThemePalette()
         applyThemeToTree(content, palette)
         settingsDialog.window?.setBackgroundDrawable(ColorDrawable(palette.surface))
-        settingsDialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)
+        settingsDialog.findViewById<TextView>(android.R.id.alertTitle)
             ?.setTextColor(palette.textPrimary)
         lightThemeCheck.setOnCheckedChangeListener { _, enabled ->
             val mode = if (enabled) MorseThemeMode.LIGHT else MorseThemeMode.DARK
