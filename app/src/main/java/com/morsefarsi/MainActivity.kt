@@ -20,6 +20,8 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.media.ImageReader
+import android.graphics.ImageFormat
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.Gravity
@@ -121,6 +123,9 @@ class MainActivity : Activity() {
     private var cameraCaptureSession: CameraCaptureSession? = null
     private var cameraThread: HandlerThread? = null
     private var cameraHandler: Handler? = null
+    private var cameraImageReader: ImageReader? = null
+    private lateinit var cameraLightStatus: TextView
+    private val cameraLightDetector = CameraLightStateDetector()
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -607,6 +612,8 @@ class MainActivity : Activity() {
     private fun configureCameraReceptionControls() {
         cameraPreview = findViewById(R.id.cameraReceptionPreview)
         cameraReceptionStatus = findViewById(R.id.cameraReceptionStatus)
+        cameraLightStatus = findViewById(R.id.cameraLightStatus)
+        cameraLightStatus.text = "وضعیت نور: هنوز تشخیص داده نشده"
         startCameraReceptionButton = findViewById(R.id.startCameraReceptionButton)
         stopCameraReceptionButton = findViewById(R.id.stopCameraReceptionButton)
         stopCameraReceptionButton.isEnabled = false
@@ -682,6 +689,11 @@ class MainActivity : Activity() {
                 ?.minByOrNull { it.width.toLong() * it.height.toLong() }
             cameraThread = HandlerThread("MorseCameraPreview").also { it.start() }
             cameraHandler = Handler(cameraThread!!.looper)
+            val yuvSize = map?.getOutputSizes(ImageFormat.YUV_420_888)?.minByOrNull { it.width.toLong() * it.height.toLong() }
+                ?: throw IllegalStateException("قالب تصویر برای تحلیل نور پشتیبانی نمی‌شود.")
+            cameraImageReader = ImageReader.newInstance(yuvSize.width, yuvSize.height, ImageFormat.YUV_420_888, 2).also { reader ->
+                reader.setOnImageAvailableListener({ source -> processCameraLightFrame(source) }, cameraHandler)
+            }
             cameraPreview.surfaceTexture?.setDefaultBufferSize(
                 previewSize?.width ?: 640,
                 previewSize?.height ?: 480
@@ -730,7 +742,8 @@ class MainActivity : Activity() {
         val texture = cameraPreview.surfaceTexture ?: return
         val surface = Surface(texture)
         try {
-            camera.createCaptureSession(listOf(surface), object : CameraCaptureSession.StateCallback() {
+            val imageSurface = cameraImageReader?.surface ?: throw IllegalStateException("تحلیل تصویر دوربین آماده نیست.")
+            camera.createCaptureSession(listOf(surface, imageSurface), object : CameraCaptureSession.StateCallback() {
                 override fun onConfigured(session: CameraCaptureSession) {
                     if (!cameraPreviewRequested || cameraDevice !== camera) {
                         session.close()
@@ -741,6 +754,7 @@ class MainActivity : Activity() {
                     try {
                         val request = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                             addTarget(surface)
+                            addTarget(imageSurface)
                             set(
                                 CaptureRequest.CONTROL_MODE,
                                 android.hardware.camera2.CameraMetadata.CONTROL_MODE_AUTO
@@ -748,7 +762,9 @@ class MainActivity : Activity() {
                         }.build()
                         session.setRepeatingRequest(request, null, cameraHandler)
                         runOnUiThread {
-                            cameraReceptionStatus.text = "دوربین فعال است؛ تصویر زنده آماده دریافت نور است."
+                            cameraLightDetector.reset()
+                            cameraLightStatus.text = "وضعیت نور: در حال بررسی…"
+                            cameraReceptionStatus.text = "دوربین فعال است؛ روشن و خاموش‌شدن نور در حال تشخیص است."
                         }
                     } catch (error: Exception) {
                         runOnUiThread {
@@ -776,6 +792,51 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun processCameraLightFrame(reader: ImageReader) {
+        val image = try { reader.acquireLatestImage() } catch (_: Exception) { null } ?: return
+        val brightness = try {
+            val plane = image.planes.firstOrNull() ?: return
+            val buffer = plane.buffer
+            val width = image.width
+            val height = image.height
+            val rowStride = plane.rowStride
+            val pixelStride = plane.pixelStride
+            val left = width / 4
+            val right = width * 3 / 4
+            val top = height / 4
+            val bottom = height * 3 / 4
+            var total = 0L
+            var samples = 0
+            var y = top
+            while (y < bottom) {
+                var x = left
+                while (x < right) {
+                    val index = y * rowStride + x * pixelStride
+                    if (index >= 0 && index < buffer.limit()) {
+                        total += buffer.get(index).toInt() and 0xff
+                        samples++
+                    }
+                    x += 4
+                }
+                y += 4
+            }
+            if (samples == 0) return else (total / samples).toInt()
+        } catch (_: Exception) {
+            return
+        } finally {
+            image.close()
+        }
+        val lightOn = cameraLightDetector.update(brightness) ?: return
+        runOnUiThread {
+            if (!cameraPreviewRequested || isFinishing) return@runOnUiThread
+            cameraLightStatus.text = if (lightOn) {
+                "وضعیت نور: روشن  •  روشنایی مرکز تصویر: $brightness از ۲۵۵"
+            } else {
+                "وضعیت نور: خاموش  •  روشنایی مرکز تصویر: $brightness از ۲۵۵"
+            }
+        }
+    }
+
     private fun stopCameraPreview() {
         cameraPreviewRequested = false
         closeCameraResources()
@@ -790,6 +851,10 @@ class MainActivity : Activity() {
         try { cameraCaptureSession?.stopRepeating() } catch (_: Exception) { }
         try { cameraCaptureSession?.close() } catch (_: Exception) { }
         cameraCaptureSession = null
+        try { cameraImageReader?.setOnImageAvailableListener(null, null) } catch (_: Exception) { }
+        try { cameraImageReader?.close() } catch (_: Exception) { }
+        cameraImageReader = null
+        cameraLightDetector.reset()
         try { cameraDevice?.close() } catch (_: Exception) { }
         cameraDevice = null
         cameraThread?.quitSafely()
