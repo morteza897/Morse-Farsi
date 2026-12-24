@@ -718,10 +718,10 @@ class MainActivity : Activity() {
             cameraReceptionStatus.text = "دسترسی به دوربین مجاز نیست."
             stopCameraPreview()
         } catch (error: CameraAccessException) {
-            cameraReceptionStatus.text = "دوربین در دسترس نیست: \${error.message ?: "خطای دسترسی"}"
+            cameraReceptionStatus.text = "دوربین در دسترس نیست: ${error.message ?: "خطای دسترسی"}"
             stopCameraPreview()
         } catch (error: Exception) {
-            cameraReceptionStatus.text = "آماده‌سازی دوربین ناموفق بود: \${error.message ?: "خطای نامشخص"}"
+            cameraReceptionStatus.text = "آماده‌سازی دوربین ناموفق بود: ${error.message ?: "خطای نامشخص"}"
             stopCameraPreview()
         }
     }
@@ -752,7 +752,7 @@ class MainActivity : Activity() {
                         }
                     } catch (error: Exception) {
                         runOnUiThread {
-                            cameraReceptionStatus.text = "شروع پیش‌نمایش دوربین ناموفق بود: \${error.message ?: "خطا"}"
+                            cameraReceptionStatus.text = "شروع پیش‌نمایش دوربین ناموفق بود: ${error.message ?: "خطا"}"
                             stopCameraPreview()
                         }
                     }
