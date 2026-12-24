@@ -757,6 +757,28 @@
                 android:contentDescription="متن انگلیسی رمزگشایی‌شده از کد مورس دریافت‌شده توسط دوربین" />
 
             <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_lg"
+                android:text="نتیجه زنده دریافت"
+                android:textColor="@color/mf_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/cameraLiveResult"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mf_space_sm"
+                android:background="@drawable/bg_input_field"
+                android:padding="14dp"
+                android:text="در انتظار دریافت نور مورس…"
+                android:textColor="@color/mf_primary"
+                android:textDirection="ltr"
+                android:textSize="17sp"
+                android:contentDescription="نمایش زنده متن رمزگشایی‌شده و کد مورس دریافت‌شده از نور دوربین" />
+
+            <TextView
                 android:id="@+id/cameraReceptionStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
