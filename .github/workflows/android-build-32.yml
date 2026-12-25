@@ -33,8 +33,11 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
-      - name: Install Android SDK, NDK and CMake
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.0.13004108" "cmake;3.31.6"
+      - name: Install Android SDK, NDK, CMake and Ninja
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.0.13004108" "cmake;3.31.6"
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang
       - name: Set up Rust for Android ARMv7
         run: |
           rustup toolchain install stable --profile minimal
@@ -47,10 +50,9 @@ jobs:
           SLIMT_SOURCE_DIR: /tmp/slimt-sys/vendor/slimt
         run: |
           test -f "$SLIMT_SOURCE_DIR/CMakeLists.txt"
-          cargo ndk -t armeabi-v7a -p 28 build --release --manifest-path morse-farsi-32/app/src/main/slimt/Cargo.toml
-          mkdir -p morse-farsi-32/app/src/main/jniLibs/armeabi-v7a
-          install -m 0644 morse-farsi-32/app/src/main/slimt/target/armv7-linux-androideabi/release/libmorse_slimt.so morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libmorse_slimt.so
+          cargo ndk -t armeabi-v7a -p 28 --output-dir morse-farsi-32/app/src/main/jniLibs --link-libcxx-shared build --release --manifest-path morse-farsi-32/app/src/main/slimt/Cargo.toml
           file morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libmorse_slimt.so
+          test -s morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libc++_shared.so
       - name: Prepare offline Persian-English model assets
         run: bash scripts/prepare-slimt-fa-en.sh
       - name: Run 32-bit unit tests
