@@ -181,7 +181,9 @@ class MainActivity : Activity() {
 
         val sections = arrayOfNulls<LinearLayout>(sectionHeadings.size)
         for (sectionIndex in sectionHeadings.indices.reversed()) {
-            val startIndex = starts[sectionIndex]
+            // Keep the original header (including homeStatus/settings) inside the first page.
+            // Otherwise it is discarded when the root content is rebuilt as navigation pages.
+            val startIndex = if (sectionIndex == 0) 0 else starts[sectionIndex]
             val endIndex = if (sectionIndex == starts.lastIndex) content.childCount else starts[sectionIndex + 1]
             val section = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
