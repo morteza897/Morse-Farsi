@@ -18,9 +18,11 @@ android {
 
     sourceSets.getByName("main") {
         manifest.srcFile("src/main/AndroidManifest.xml")
-        java.srcDirs("../../app/src/main/java")
+        java.srcDirs("../../app/src/main/java", "src/main/java")
+        java.exclude("**/OfflineTranslationEngine.kt")
         res.srcDirs("../../app/src/main/res")
-        assets.srcDirs("../../app/src/main/assets")
+        assets.srcDirs("../../app/src/main/assets", "src/main/assets")
+        jniLibs.srcDir("src/main/jniLibs")
     }
 
     compileOptions {
@@ -35,7 +37,6 @@ android {
 
 dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-    implementation(files("../../app/libs/foxlet-v0.5.0.aar"))
     implementation("androidx.core:core-ktx:1.15.0")
     testImplementation("junit:junit:4.13.2")
 }
