@@ -1,0 +1,57 @@
+name: Android build (32-bit)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'morse-farsi-32/**'
+      - 'app/src/main/**'
+      - 'app/libs/**'
+      - 'scripts/prepare-offline-translation.sh'
+      - '.github/workflows/android-build-32.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'morse-farsi-32/**'
+      - 'app/src/main/**'
+      - 'app/libs/**'
+      - 'scripts/prepare-offline-translation.sh'
+      - '.github/workflows/android-build-32.yml'
+  workflow_dispatch:
+
+jobs:
+  build-32:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Prepare offline translation engine and Persian model
+        run: bash scripts/prepare-offline-translation.sh
+      - name: Require a real ARMv7 native translation engine
+        run: |
+          if ! unzip -Z1 app/libs/foxlet-v0.5.0.aar | grep -q '^jni/armeabi-v7a/'; then
+            echo "::error::The current Foxlet AAR has no armeabi-v7a native library. A real 32-bit engine build is required; refusing to create a broken APK."
+            exit 1
+          fi
+      - name: Run 32-bit unit tests
+        run: ./gradlew --no-daemon -p morse-farsi-32 :app:testDebugUnitTest
+      - name: Build 32-bit debug APK
+        run: ./gradlew --no-daemon -p morse-farsi-32 :app:assembleDebug
+      - name: Upload 32-bit APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: morse-farsi-32-debug-apk
+          path: morse-farsi-32/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
