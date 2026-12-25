@@ -7,5 +7,5 @@ edition = "2021"
 crate-type = ["cdylib"]
 
 [dependencies]
-slimt-sys = { git = "https://github.com/DavidVentura/slimt-sys", rev = "master" }
+slimt-sys = { git = "https://github.com/DavidVentura/slimt-sys", rev = "06e2c0006e71f66df99ba6409ad3f3e2bbcdcbfe" }
 jni = { version = "0.21", default-features = false }
