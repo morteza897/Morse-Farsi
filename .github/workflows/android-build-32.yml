@@ -68,7 +68,8 @@ jobs:
             add_compile_definitions(FMA SSE)
             add_compile_options(-flax-vector-conversions)
           endif()'''
-          old_flags = 'add_compile_definitions(ARM FMA SSE COMPILE_CPU=1 USE_PTHREADS USE_SENTENCEPIECE _USE_INTERNAL_STRING_VIEW)\\nadd_compile_options(-flax-vector-conversions -fno-strict-aliasing)'
+          old_flags = '''add_compile_definitions(ARM FMA SSE COMPILE_CPU=1 USE_PTHREADS USE_SENTENCEPIECE _USE_INTERNAL_STRING_VIEW)
+          add_compile_options(-flax-vector-conversions -fno-strict-aliasing)'''
           root_s = cmake.read_text()
           if root_s.count(old_flags) != 1:
               raise SystemExit('Could not locate Foxlet global ARM SIMD flags; stop safely.')
