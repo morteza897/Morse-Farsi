@@ -72,7 +72,23 @@ jobs:
           endif()'''
           if s.count(forced) != 1:
               raise SystemExit('Could not locate Marian SIMD architecture switch; stop safely.')
-          marian.write_text(s.replace(forced, portable, 1))
+          s = s.replace(forced, portable, 1)
+
+          # Also guard the later block that injects ARM FMA/SSE macros and
+          # vector-conversion flags. These are not valid for ARMv7.
+          simd_block = 'if(USE_SIMD_UTILS)'
+          guarded_block = 'if(USE_SIMD_UTILS AND CMAKE_SIZEOF_VOID_P EQUAL 8)'
+          if s.count(simd_block) != 1:
+              raise SystemExit('Could not locate Marian SIMD compile-definition block; stop safely.')
+          s = s.replace(simd_block, guarded_block, 1)
+          if 'add_compile_definitions(ARM FMA SSE)' not in s:
+              raise SystemExit('Expected ARM FMA/SSE definitions not found; stop safely.')
+          marian.write_text(s)
+
+          # Fail early if any ARMv7-incompatible SIMD enablement remains.
+          check = marian.read_text()
+          if 'if(USE_SIMD_UTILS AND CMAKE_SIZEOF_VOID_P EQUAL 8)' not in check:
+              raise SystemExit('Marian ARMv7 SIMD guard was not applied.')
           PY
       - name: Build native Foxlet ARMv7 AAR from source
         working-directory: /tmp/foxlet-translate
