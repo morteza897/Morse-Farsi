@@ -178,17 +178,6 @@
                 android:lineSpacingExtra="2dp" />
 
             <Button
-                android:id="@+id/downloadOfflineModelButton"
-                style="@style/MorseButton"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/mf_control_height"
-                android:layout_marginTop="@dimen/mf_space_md"
-                android:background="@drawable/bg_input_field"
-                android:text="دانلود مدل ترجمه آفلاین فارسی"
-                android:textColor="@color/mf_text_secondary"
-                android:contentDescription="دانلود مدل رسمی ترجمه آفلاین فارسی از Google ML Kit" />
-
-            <Button
                 android:id="@+id/clearInputButton"
                 style="@style/MorseButton"
                 android:layout_width="match_parent"
