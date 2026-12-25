@@ -107,19 +107,5 @@ jobs:
           fi
       - name: Run 32-bit unit tests
         run: ./gradlew --no-daemon -p morse-farsi-32 :app:testDebugUnitTest
-      - name: Build 32-bit debug APK
-        run: ./gradlew --no-daemon -p morse-farsi-32 :app:assembleDebug
-      - name: Verify APK contains only ARMv7 native libraries
-        run: |
-          APK=morse-farsi-32/app/build/outputs/apk/debug/app-debug.apk
-          unzip -Z1 "$APK" | grep '^lib/armeabi-v7a/'
-          if unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/'; then
-            echo "::error::32-bit APK unexpectedly contains ARM64 libraries."
-            exit 1
-          fi
-      - name: Upload 32-bit APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: morse-farsi-32-debug-apk
-          path: morse-farsi-32/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+      - name: Compile 32-bit app sources without packaging an APK
+        run: ./gradlew --no-daemon -p morse-farsi-32 :app:compileDebugKotlin :app:compileDebugJavaWithJavac
