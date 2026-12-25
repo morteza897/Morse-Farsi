@@ -36,7 +36,7 @@ jobs:
         with:
           packages: platform-tools
       - name: Install Android SDK and NDK
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.13113456"
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.13113456" "cmake;3.31.6"
       - name: Prepare offline translation model
         run: bash scripts/prepare-offline-translation.sh
       - name: Fetch and configure Foxlet source for ARMv7
