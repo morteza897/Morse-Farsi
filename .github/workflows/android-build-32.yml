@@ -60,35 +60,37 @@ jobs:
           s = s.replace('"-DBUILD_ARCH=armv8-a"', '"-DBUILD_ARCH=armv7-a"', 1)
           gradle.write_text(s)
 
-          # Marian's SIMD_Utils currently assumes AArch64-only intrinsics.
-          # Keep 32-bit ARM on the portable scalar math path.
+          # ARMv7 must not inherit the upstream AArch64 FMA/SSE flags.
+          # Foxlet's top-level CMake applies these globally, before Marian is added.
+          foxlet_flags = '''add_compile_definitions(ARM COMPILE_CPU=1 USE_PTHREADS USE_SENTENCEPIECE _USE_INTERNAL_STRING_VIEW)
+          add_compile_options(-fno-strict-aliasing)
+          if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|armv8)")
+            add_compile_definitions(FMA SSE)
+            add_compile_options(-flax-vector-conversions)
+          endif()'''
+          old_flags = 'add_compile_definitions(ARM FMA SSE COMPILE_CPU=1 USE_PTHREADS USE_SENTENCEPIECE _USE_INTERNAL_STRING_VIEW)\\nadd_compile_options(-flax-vector-conversions -fno-strict-aliasing)'
+          if s.count(old_flags) != 1:
+              raise SystemExit('Could not locate Foxlet global ARM SIMD flags; stop safely.')
+          s = s.replace(old_flags, foxlet_flags, 1)
+          cmake.write_text(s)
+
+          # Marian independently enables SIMDe for every ARM target. Disable it
+          # for this ARMv7 build so no AArch64 FMA/SSE intrinsics are selected.
           marian = root / 'engine/marian-fork/CMakeLists.txt'
           s = marian.read_text()
           forced = '  set(USE_SIMD_UTILS ON)'
-          portable = '''  if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-            set(USE_SIMD_UTILS ON)
-          else()
-            set(USE_SIMD_UTILS OFF)
-          endif()'''
           if s.count(forced) != 1:
-              raise SystemExit('Could not locate Marian SIMD architecture switch; stop safely.')
-          s = s.replace(forced, portable, 1)
-
-          # Also guard the later block that injects ARM FMA/SSE macros and
-          # vector-conversion flags. These are not valid for ARMv7.
-          simd_block = 'if(USE_SIMD_UTILS)'
-          guarded_block = 'if(USE_SIMD_UTILS AND CMAKE_SIZEOF_VOID_P EQUAL 8)'
-          if s.count(simd_block) != 1:
-              raise SystemExit('Could not locate Marian SIMD compile-definition block; stop safely.')
-          s = s.replace(simd_block, guarded_block, 1)
-          if 'add_compile_definitions(ARM FMA SSE)' not in s:
-              raise SystemExit('Expected ARM FMA/SSE definitions not found; stop safely.')
+              raise SystemExit('Could not locate Marian ARM SIMD switch; stop safely.')
+          s = s.replace(forced, '  set(USE_SIMD_UTILS OFF)', 1)
           marian.write_text(s)
 
-          # Fail early if any ARMv7-incompatible SIMD enablement remains.
+          # Verify the exact ARMv7-safe configuration before starting compilation.
+          top = cmake.read_text()
           check = marian.read_text()
-          if 'if(USE_SIMD_UTILS AND CMAKE_SIZEOF_VOID_P EQUAL 8)' not in check:
-              raise SystemExit('Marian ARMv7 SIMD guard was not applied.')
+          if 'add_compile_definitions(ARM FMA SSE COMPILE_CPU=1' in top:
+              raise SystemExit('AArch64 FMA/SSE flags remain globally enabled.')
+          if '  set(USE_SIMD_UTILS OFF)' not in check:
+              raise SystemExit('Marian portable ARMv7 path was not selected.')
           PY
       - name: Build native Foxlet ARMv7 AAR from source
         working-directory: /tmp/foxlet-translate
