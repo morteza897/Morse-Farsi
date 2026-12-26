@@ -27,6 +27,9 @@ android {
         jniLibs.srcDir("src/main/jniLibs")
     }
 
+    // Run the same pure Kotlin unit-test suite against the ARMv7 app sources.
+    test.java.srcDirs("../../app/src/test/java")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
