@@ -149,6 +149,7 @@ class MainActivity : Activity() {
     private var cameraLightDetector = CameraLightStateDetector()
     private val cameraPulseDetector = CameraPulseDetector()
     private val cameraGapDetector = CameraGapDetector()
+    private val cameraReceptionTracker = MorseSignalReceptionTracker()
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1285,6 +1286,7 @@ class MainActivity : Activity() {
             cameraLightDetector = CameraLightStateDetector(thresholds.onThreshold, thresholds.offThreshold)
             cameraPulseDetector.reset()
             cameraGapDetector.reset()
+            cameraReceptionTracker.reset()
         }
         updateLabel()
         applySensitivity()
@@ -1434,6 +1436,7 @@ class MainActivity : Activity() {
                             cameraLightDetector.reset()
                             cameraPulseDetector.reset()
                             cameraGapDetector.reset()
+                            cameraReceptionTracker.reset()
                             cameraMorseBuffer.clear()
                             lastCameraHistoryText = ""
                             cameraMorseText.text = "در انتظار دریافت نور مورس…"
@@ -1504,10 +1507,13 @@ class MainActivity : Activity() {
         }
         val lightOn = cameraLightDetector.update(brightness) ?: return
         val nowMs = SystemClock.elapsedRealtime()
-        val pulseSymbol = cameraPulseDetector.update(lightOn, nowMs, flashUnitDurationMs)
-        val detectedGap = cameraGapDetector.update(lightOn, nowMs, flashUnitDurationMs)
-        if (pulseSymbol != null) cameraMorseBuffer.append(pulseSymbol)
-        if (detectedGap != null) cameraMorseBuffer.markGap(detectedGap)
+        val receptionEvents = cameraReceptionTracker.update(lightOn, nowMs, flashUnitDurationMs)
+        val pulseSymbol = receptionEvents.firstOrNull { it.symbol != null }?.symbol
+        val detectedGap = receptionEvents.lastOrNull { it.gap != null }?.gap
+        receptionEvents.forEach { event ->
+            event.symbol?.let(cameraMorseBuffer::append)
+            event.gap?.let(cameraMorseBuffer::markGap)
+        }
         val receivedMorse = cameraMorseBuffer.text()
         val decodedText = MorseReceptionDecoder.decodeCompleted(receivedMorse)
         runOnUiThread {
@@ -1558,6 +1564,7 @@ class MainActivity : Activity() {
         cameraLightDetector.reset()
         cameraPulseDetector.reset()
         cameraGapDetector.reset()
+        cameraReceptionTracker.reset()
         try { cameraDevice?.close() } catch (_: Exception) { }
         cameraDevice = null
         cameraThread?.quitSafely()
@@ -1672,23 +1679,17 @@ class MainActivity : Activity() {
                     liveMorseText.text = "در انتظار دریافت کد مورس…"
                     liveDecodedText.text = "در انتظار دریافت مورس…"
                 }
-                var toneStartMs: Long? = null
-                var lastToneMs: Long? = null
+                val receptionTracker = MorseSignalReceptionTracker()
                 var lastSymbolLabel = ""
-                var lastPulseEndMs: Long? = null
                 var lastGapLabel = ""
-                var recordedGapLevel = 0
                 val pulseUnitMs = MorseSoundPattern.DEFAULT_UNIT_MS
                 while (isActive) {
                     if (audioReceptionClearRequested) {
                         audioReceptionClearRequested = false
                         liveMorseBuffer.clear()
-                        toneStartMs = null
-                        lastToneMs = null
+                        receptionTracker.reset()
                         lastSymbolLabel = ""
-                        lastPulseEndMs = null
                         lastGapLabel = ""
-                        recordedGapLevel = 0
                         withContext(Dispatchers.Main) {
                             liveMorseText.text = "در انتظار دریافت کد مورس…"
                             liveDecodedText.text = "هنوز حرف کاملی دریافت نشده است."
@@ -1714,46 +1715,19 @@ class MainActivity : Activity() {
                         minimumToneRatio = MorseSensitivity.minimumToneRatio(audioSensitivity)
                     )
                     val nowMs = SystemClock.elapsedRealtime()
-                    var newlyClassified: MorsePulseClassifier.Symbol? = null
-                    var newlyDetectedGap: MorseGapClassifier.Gap? = null
-                    if (toneDetected) {
-                        if (toneStartMs == null) {
-                            toneStartMs = nowMs
-                            lastPulseEndMs = null
-                            lastGapLabel = ""
-                            recordedGapLevel = 0
-                        }
-                        lastToneMs = nowMs
-                    } else {
-                        val startMs = toneStartMs
-                        val endMs = lastToneMs
-                        // Ignore very short detector dropouts between adjacent audio frames.
-                        if (startMs != null && endMs != null && nowMs - endMs >= 40L) {
-                            val durationMs = (endMs - startMs).coerceAtLeast(1L).toInt()
-                            newlyClassified = MorsePulseClassifier.classify(durationMs, pulseUnitMs)
-                            if (newlyClassified != null) liveMorseBuffer.append(newlyClassified!!)
-                            lastSymbolLabel = if (newlyClassified == MorsePulseClassifier.Symbol.DOT) "نقطه" else "خط"
-                            lastPulseEndMs = endMs
-                            toneStartMs = null
-                            lastToneMs = null
-                        }
-                        val pulseEnd = lastPulseEndMs
-                        if (toneStartMs == null && pulseEnd != null) {
-                            val gapDurationMs = (nowMs - pulseEnd).coerceAtLeast(0L).toInt()
-                            newlyDetectedGap = MorseGapClassifier.classify(gapDurationMs, pulseUnitMs)
-                            val gapLevel = when (newlyDetectedGap) {
-                                MorseGapClassifier.Gap.LETTER -> 1
-                                MorseGapClassifier.Gap.WORD -> 2
-                                null -> 0
-                            }
-                            if (gapLevel > recordedGapLevel) {
-                                liveMorseBuffer.markGap(newlyDetectedGap!!)
-                                recordedGapLevel = gapLevel
-                            }
-                            if (newlyDetectedGap != null) {
-                                lastGapLabel = if (newlyDetectedGap == MorseGapClassifier.Gap.WORD) "فاصله بین کلمات" else "فاصله بین حروف"
-                            }
-                        }
+                    val receptionEvents = receptionTracker.update(toneDetected, nowMs, pulseUnitMs)
+                    val newlyClassified = receptionEvents.firstOrNull { it.symbol != null }?.symbol
+                    val newlyDetectedGap = receptionEvents.lastOrNull { it.gap != null }?.gap
+                    receptionEvents.forEach { event ->
+                        event.symbol?.let(liveMorseBuffer::append)
+                        event.gap?.let(liveMorseBuffer::markGap)
+                    }
+                    if (newlyClassified != null) {
+                        lastSymbolLabel = if (newlyClassified == MorsePulseClassifier.Symbol.DOT) "نقطه" else "خط"
+                        lastGapLabel = ""
+                    }
+                    if (newlyDetectedGap != null) {
+                        lastGapLabel = if (newlyDetectedGap == MorseGapClassifier.Gap.WORD) "فاصله بین کلمات" else "فاصله بین حروف"
                     }
                     withContext(Dispatchers.Main) {
                         audioReceptionLevel.text = "سطح صدای ورودی: $levelPercent٪"
