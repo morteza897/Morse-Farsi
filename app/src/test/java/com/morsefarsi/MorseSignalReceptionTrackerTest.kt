@@ -31,8 +31,8 @@ class MorseSignalReceptionTrackerTest {
         signal(false, 360) // completes the 3-unit letter gap
         repeat(3) { signal(true, 540); signal(false, 180) }
         signal(false, 360)
-        repeat(3) { signal(true, 180); signal(false, 180) }
-        signal(false, 1260) // completes the final 7-unit word/end gap
+        repeat(2) { signal(true, 180); signal(false, 180) }
+        signal(true, 180); signal(false, 180) // final dot; leave only its 1-unit intra-character tail
 
         assertEquals("... --- ...", buffer.text())
         assertEquals("SOS", InternationalMorseDecoder.decode(buffer.text()))
@@ -90,8 +90,8 @@ class MorseSignalReceptionTrackerTest {
         sample(false, 300, 150)
         repeat(3) { sample(true, 450, 150); sample(false, 150, 150) }
         sample(false, 300, 150)
-        repeat(3) { sample(true, 150, 150); sample(false, 150, 150) }
-        sample(false, 1050, 150)
+        repeat(2) { sample(true, 150, 150); sample(false, 150, 150) }
+        sample(true, 150, 150); sample(false, 150, 150)
         assertEquals("... --- ...", buffer.text())
     }
 }
