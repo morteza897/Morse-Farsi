@@ -39,4 +39,18 @@ class MorseToneDetectorTest {
     fun rejectsInvalidInput() {
         assertFalse(MorseToneDetector.detect(ShortArray(16), 16, sampleRate, targetFrequency))
     }
+    @Test
+    fun detectsAQuieterToneAtTheDefaultReceptionSensitivity() {
+        val quietTone = tone(targetFrequency, 600)
+        assertTrue(
+            MorseToneDetector.detect(
+                quietTone,
+                quietTone.size,
+                sampleRate,
+                targetFrequency,
+                minimumRms = MorseSensitivity.minimumRms(MorseSensitivity.DEFAULT_LEVEL),
+                minimumToneRatio = MorseSensitivity.minimumToneRatio(MorseSensitivity.DEFAULT_LEVEL)
+            )
+        )
+    }
 }
