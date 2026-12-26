@@ -78,6 +78,33 @@ jobs:
               exit 1
             }
           done
+      - name: Audit Android 9 ARMv7 and low-memory compatibility settings
+        run: |
+          set -euo pipefail
+          GRADLE="morse-farsi-32/app/build.gradle.kts"
+          MANIFEST="morse-farsi-32/app/src/main/AndroidManifest.xml"
+          LIB="morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libmorse_slimt.so"
+          ASSETS="morse-farsi-32/app/src/main/assets/slimt-fa-en"
+
+          grep -Fq 'applicationId = "com.morsefarsi32"' "$GRADLE"
+          grep -Fq 'minSdk = 28' "$GRADLE"
+          grep -Fq 'abiFilters += "armeabi-v7a"' "$GRADLE"
+          ! grep -Eq 'uses-permission[^>]*android.permission.INTERNET' "$MANIFEST"
+          grep -Fq 'BlockingService::with_workers(1, 0)' morse-farsi-32/app/src/main/slimt/src/lib.rs
+
+          readelf -h "$LIB" | grep -Eq 'Class:[[:space:]]+ELF32'
+          readelf -h "$LIB" | grep -Eq 'Machine:[[:space:]]+ARM'
+          echo "Native ARMv7 dynamic dependencies:"
+          readelf -d "$LIB" | grep 'NEEDED' || true
+
+          echo "Bundled translation model sizes:"
+          du -h "$ASSETS"/*
+          TOTAL_BYTES="$(find "$ASSETS" -maxdepth 1 -type f -printf '%s\n' | awk '{sum += $1} END {print sum+0}')"
+          echo "Total model asset bytes: $TOTAL_BYTES"
+          test "$TOTAL_BYTES" -gt 0
+          test -s morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libc++_shared.so
+          echo "Android 9 / ARMv7 configuration audit passed. Actual 2 GB device memory/runtime behavior still requires a physical-device test."
+
       - name: Run 32-bit unit tests
         run: ./gradlew --no-daemon -p morse-farsi-32 :app:testDebugUnitTest
       - name: Compile 32-bit app sources without packaging an APK
