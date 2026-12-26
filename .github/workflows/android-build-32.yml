@@ -50,9 +50,10 @@ jobs:
           SLIMT_SOURCE_DIR: /tmp/slimt-sys/vendor/slimt
         run: |
           test -f "$SLIMT_SOURCE_DIR/CMakeLists.txt"
-          cargo ndk -t armeabi-v7a -p 28 --output-dir morse-farsi-32/app/src/main/jniLibs --link-libcxx-shared build --release --manifest-path morse-farsi-32/app/src/main/slimt/Cargo.toml
-          file morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libmorse_slimt.so
-          test -s morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libc++_shared.so
+          cd morse-farsi-32/app/src/main/slimt
+          cargo ndk -t armeabi-v7a -p 28 --output-dir "$GITHUB_WORKSPACE/morse-farsi-32/app/src/main/jniLibs" --link-libcxx-shared build --release
+          file "$GITHUB_WORKSPACE/morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libmorse_slimt.so"
+          test -s "$GITHUB_WORKSPACE/morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libc++_shared.so"
       - name: Prepare offline Persian-English model assets
         run: bash scripts/prepare-slimt-fa-en.sh
       - name: Run 32-bit unit tests
