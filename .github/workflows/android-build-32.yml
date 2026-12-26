@@ -6,6 +6,7 @@ on:
     paths:
       - 'morse-farsi-32/**'
       - 'app/src/main/**'
+      - 'app/src/test/**'
       - 'scripts/prepare-slimt-fa-en.sh'
       - '.github/workflows/android-build-32.yml'
   pull_request:
