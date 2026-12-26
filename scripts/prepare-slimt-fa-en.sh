@@ -25,7 +25,7 @@ fetch_model() {
     }
   fi
   sha256sum "$DEST/$target"
-  rm "$DEST/$source.gz"
+  rm -f "$DEST/$source.gz"
 }
 
 # Model size and SHA-256 are taken from the upstream Firefox Translations model catalog.
