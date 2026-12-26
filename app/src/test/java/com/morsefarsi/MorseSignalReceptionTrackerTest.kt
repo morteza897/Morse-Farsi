@@ -13,23 +13,26 @@ class MorseSignalReceptionTrackerTest {
 
         fun signal(on: Boolean, duration: Long) {
             val end = time + duration
-            while (time <= end) {
+            while (time < end) {
                 tracker.update(on, time, 180).forEach { event ->
                     event.symbol?.let(buffer::append)
                     event.gap?.let(buffer::markGap)
                 }
-                time += 16L
+                time = minOf(time + 16L, end)
             }
-            time = end
+            tracker.update(on, time, 180).forEach { event ->
+                event.symbol?.let(buffer::append)
+                event.gap?.let(buffer::markGap)
+            }
         }
 
         // S: three dots, O: three dashes, S: three dots.
         repeat(3) { signal(true, 180); signal(false, 180) }
-        signal(false, 360) // complete the 3-unit letter gap (including prior 1-unit tail)
+        signal(false, 360) // completes the 3-unit letter gap
         repeat(3) { signal(true, 540); signal(false, 180) }
         signal(false, 360)
         repeat(3) { signal(true, 180); signal(false, 180) }
-        signal(false, 600)
+        signal(false, 1260) // completes the final 7-unit word/end gap
 
         assertEquals("... --- ...", buffer.text())
         assertEquals("SOS", InternationalMorseDecoder.decode(buffer.text()))
@@ -45,7 +48,6 @@ class MorseSignalReceptionTrackerTest {
         events += tracker.update(false, 180)
         events += tracker.update(false, 212)
 
-        assertTrue(events.none { it.symbol == MorsePulseClassifier.Symbol.DOT })
         assertEquals(1, events.count { it.symbol == MorsePulseClassifier.Symbol.DOT })
     }
 
@@ -56,9 +58,40 @@ class MorseSignalReceptionTrackerTest {
         tracker.update(true, 0)
         events += tracker.update(false, 180)
         events += tracker.update(false, 204)
+        events += tracker.update(false, 720)
+        events += tracker.update(false, 744)
         events += tracker.update(false, 1440)
         events += tracker.update(false, 1464)
         assertTrue(events.any { it.gap == MorseGapClassifier.Gap.LETTER })
         assertTrue(events.any { it.gap == MorseGapClassifier.Gap.WORD })
+    }
+
+    @Test
+    fun adaptsToSlowerAndFasterSenderTiming() {
+        val tracker = MorseSignalReceptionTracker()
+        val buffer = MorseLiveBuffer()
+        var time = 0L
+        fun sample(on: Boolean, duration: Long, unit: Int) {
+            val end = time + duration
+            while (time < end) {
+                tracker.update(on, time, 180).forEach { event ->
+                    event.symbol?.let(buffer::append)
+                    event.gap?.let(buffer::markGap)
+                }
+                time = minOf(time + 12L, end)
+            }
+            tracker.update(on, time, 180).forEach { event ->
+                event.symbol?.let(buffer::append)
+                event.gap?.let(buffer::markGap)
+            }
+        }
+        // A 150 ms sender unit remains readable even though the receiver starts at 180 ms.
+        repeat(3) { sample(true, 150, 150); sample(false, 150, 150) }
+        sample(false, 300, 150)
+        repeat(3) { sample(true, 450, 150); sample(false, 150, 150) }
+        sample(false, 300, 150)
+        repeat(3) { sample(true, 150, 150); sample(false, 150, 150) }
+        sample(false, 1050, 150)
+        assertEquals("... --- ...", buffer.text())
     }
 }
