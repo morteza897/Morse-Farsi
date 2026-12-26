@@ -51,7 +51,7 @@ jobs:
         run: |
           test -f "$SLIMT_SOURCE_DIR/CMakeLists.txt"
           cd morse-farsi-32/app/src/main/slimt
-          cargo ndk -t armeabi-v7a -p 28 --output-dir "$GITHUB_WORKSPACE/morse-farsi-32/app/src/main/jniLibs" --link-libcxx-shared build --release
+          cargo ndk --target armeabi-v7a --platform 28 --output-dir "$GITHUB_WORKSPACE/morse-farsi-32/app/src/main/jniLibs" --link-libcxx-shared build --release
           file "$GITHUB_WORKSPACE/morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libmorse_slimt.so"
           test -s "$GITHUB_WORKSPACE/morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libc++_shared.so"
       - name: Prepare offline Persian-English model assets
