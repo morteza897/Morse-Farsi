@@ -115,7 +115,11 @@ internal class MorseSignalReceptionTracker(
         val start = gapStartedAtMs ?: return
         val duration = (timestampMs - start).coerceAtLeast(0L)
             .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        val gap = MorseGapClassifier.classify(duration, unitMs) ?: return
+        // Real receivers lose a small amount of measured silence to sampling
+        // and edge debounce. Use a modest timing tolerance so a nominal 3-unit
+        // letter gap is not missed when the adaptive unit is fractionally high.
+        val tolerantUnitMs = (unitMs * 0.9).toInt().coerceAtLeast(1)
+        val gap = MorseGapClassifier.classify(duration, tolerantUnitMs) ?: return
         val level = if (gap == MorseGapClassifier.Gap.WORD) 2 else 1
         if (level > emittedGapLevel) {
             events += Event(gap = gap)
