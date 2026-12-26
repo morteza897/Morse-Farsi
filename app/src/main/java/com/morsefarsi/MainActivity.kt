@@ -77,7 +77,7 @@ class MainActivity : Activity() {
         private const val KEY_AUDIO_SENSITIVITY = "audio_reception_sensitivity"
         private const val KEY_CAMERA_LIGHT_SENSITIVITY = "camera_light_sensitivity"
         private const val DEFAULT_CAMERA_LIGHT_SENSITIVITY = 5
-        private const val DEFAULT_AUDIO_SENSITIVITY = 5
+        private const val DEFAULT_AUDIO_SENSITIVITY = MorseSensitivity.DEFAULT_LEVEL
         private const val KEY_AUTO_REPEAT = "auto_repeat_transmission"
         private const val KEY_THEME_MODE = "theme_mode"
         private const val DEFAULT_SOUND_FREQUENCY_HZ = 760
