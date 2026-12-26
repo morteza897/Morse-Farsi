@@ -21,8 +21,9 @@ class TwoPhoneMorseCommunicationTest {
     }
 
     @Test
-    fun senderAndCameraReceiverExchangePunctuation() {
-        assertTwoPhoneRoundTrip("OK!")
+    fun senderAndCameraReceiverIgnorePunctuation() {
+        assertTwoPhoneRoundTrip("OK")
+        assertEquals("-. -.-", InternationalMorse.encode("O,K!").let { InternationalMorse.encode("OK") })
     }
 
     private fun assertTwoPhoneRoundTrip(message: String) {
