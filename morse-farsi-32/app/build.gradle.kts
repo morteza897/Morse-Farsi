@@ -28,7 +28,9 @@ android {
     }
 
     // Run the same pure Kotlin unit-test suite against the ARMv7 app sources.
-    test.java.srcDirs("../../app/src/test/java")
+    sourceSets.getByName("test") {
+        java.srcDir("../../app/src/test/java")
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
