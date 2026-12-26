@@ -12,10 +12,10 @@ class MorseSensitivityTest {
     }
 
     @Test
-    fun defaultLevelHasExpectedBalancedThresholds() {
-        assertEquals(5, MorseSensitivity.DEFAULT_LEVEL)
-        assertEquals(580, MorseSensitivity.minimumRms(MorseSensitivity.DEFAULT_LEVEL))
-        assertEquals(0.45 - 4 * (0.23 / 9), MorseSensitivity.minimumToneRatio(5), 0.000001)
+    fun defaultLevelUsesImprovedQuietToneDetectionThresholds() {
+        assertEquals(7, MorseSensitivity.DEFAULT_LEVEL)
+        assertEquals(260, MorseSensitivity.minimumRms(MorseSensitivity.DEFAULT_LEVEL))
+        assertEquals(0.25, MorseSensitivity.minimumToneRatio(MorseSensitivity.DEFAULT_LEVEL), 0.000001)
     }
 
     @Test
