@@ -1640,8 +1640,7 @@ class MainActivity : Activity() {
             var recorder: AudioRecord? = null
             var failed = false
             try {
-                // 48 kHz is better supported by Android audio paths and gives finer timing resolution.
-                val sampleRate = 48000
+                val sampleRate = 16000
                 val minBuffer = AudioRecord.getMinBufferSize(
                     sampleRate,
                     AudioFormat.CHANNEL_IN_MONO,
@@ -1856,7 +1855,8 @@ class MainActivity : Activity() {
             var completed = false
             var failed = false
             try {
-                val sampleRate = 16000
+                // 48 kHz is better supported by Android audio paths and gives finer timing resolution.
+                val sampleRate = 48000
                 val frequencyHz = soundFrequencyHz
                 val volumePercent = soundVolumePercent
                 val amplitude = MorseSoundSettings.amplitude(volumePercent)
