@@ -1,6 +1,7 @@
 package com.morsefarsi
 
 /**
+ * Punctuation is intentionally excluded from the supported Morse alphabet.
  * International Morse Code (ITU-R M.1677-1) encoder.
  *
  * One space separates encoded characters; " / " separates input words.
@@ -25,11 +26,6 @@ object InternationalMorse {
         '4' to "....-",    '5' to ".....",    '6' to "-....",    '7' to "--...",
         '8' to "---..",    '9' to "----.",
 
-        '.' to ".-.-.-",   ',' to "--..--",   ':' to "---...",   '?' to "..--..",
-        '\'' to ".----.", '!' to "-.-.--",   '-' to "-....-",   '/' to "-..-.",
-        '(' to "-.--.-",   ')' to "-.--.-",   '"' to ".-..-.",   '=' to "-...-",
-        '+' to ".-.-.",    '@' to ".--.-.",   '&' to ".-...",    '_' to "..--.-",
-        '$' to "...-..-",  ';' to "-.-.-."
     )
 
     /** Encodes text while preserving normalized character and word spacing. */
