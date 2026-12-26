@@ -37,13 +37,28 @@ internal object OfflineTranslationEngine {
                 val model = copyVerifiedAsset(app, modelDir, "model.faen.intgemm.alphas.bin")
                 val vocab = copyVerifiedAsset(app, modelDir, "vocab.faen.spm")
                 val shortlist = copyVerifiedAsset(app, modelDir, "lex.50.50.faen.s2t.bin")
-                check(SlimtNative.nativeInitialize(model.absolutePath, vocab.absolutePath, shortlist.absolutePath)) {
+                val nativeReady = try {
+                    SlimtNative.nativeInitialize(model.absolutePath, vocab.absolutePath, shortlist.absolutePath)
+                } catch (error: LinkageError) {
+                    throw IllegalStateException(
+                        "کتابخانهٔ ترجمهٔ ARMv7 بارگذاری نشد؛ نصب نسخهٔ ۳۲ بیتی سازگار را بررسی کنید.",
+                        error
+                    )
+                }
+                check(nativeReady) {
                     "راه‌اندازی موتور ترجمه آفلاین انجام نشد؛ فایل‌های مدل یا کتابخانهٔ ARMv7 معتبر نیستند."
                 }
                 initialized = true
             }
 
-            val result = SlimtNative.nativeTranslate(text)?.trim()
+            val result = try {
+                SlimtNative.nativeTranslate(text)?.trim()
+            } catch (error: LinkageError) {
+                throw IllegalStateException(
+                    "ارتباط با کتابخانهٔ بومی ترجمه قطع شد؛ نسخهٔ برنامه یا کتابخانهٔ ARMv7 سازگار نیست.",
+                    error
+                )
+            }
             check(!result.isNullOrEmpty()) { "موتور آفلاین پاسخی تولید نکرد." }
             result
         }
