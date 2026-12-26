@@ -57,6 +57,24 @@ jobs:
           test -s "$GITHUB_WORKSPACE/morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libc++_shared.so"
       - name: Prepare offline Persian-English model assets
         run: bash scripts/prepare-slimt-fa-en.sh
+      - name: Verify offline ARMv7 runtime and packaged model assets
+        run: |
+          set -euo pipefail
+          LIB="morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libmorse_slimt.so"
+          ASSETS="morse-farsi-32/app/src/main/assets/slimt-fa-en"
+          test -s "$LIB"
+          test -s "morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libc++_shared.so"
+          file "$LIB" | grep -Eiq 'ARM|EABI'
+          nm -D --defined-only "$LIB" | grep -F 'Java_com_morsefarsi_SlimtNative_nativeInitialize'
+          nm -D --defined-only "$LIB" | grep -F 'Java_com_morsefarsi_SlimtNative_nativeTranslate'
+          echo "aa326306c177e11129de5bfeba518abc499c0b6005492766748a9c9ea6f4c712  $ASSETS/model.faen.intgemm.alphas.bin" | sha256sum --check
+          echo "4828cb060bd4375f8aabb85fed39c18aca52b738838394546f2ddbf707a6f28e  $ASSETS/lex.50.50.faen.s2t.bin" | sha256sum --check
+          echo "bf36943053883d6c0fc98c2985f676a0a37042e796bad0e3df0a813d9d5393f4  $ASSETS/vocab.faen.spm" | sha256sum --check
+          ./gradlew --no-daemon -p morse-farsi-32 :app:mergeDebugAssets
+          MERGED="morse-farsi-32/app/build/intermediates/merged_assets"
+          for name in model.faen.intgemm.alphas.bin lex.50.50.faen.s2t.bin vocab.faen.spm; do
+            find "$MERGED" -type f -path "*/slimt-fa-en/$name" -print -quit | grep -q .
+          done
       - name: Run 32-bit unit tests
         run: ./gradlew --no-daemon -p morse-farsi-32 :app:testDebugUnitTest
       - name: Compile 32-bit app sources without packaging an APK
