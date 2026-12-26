@@ -61,3 +61,5 @@ jobs:
         run: ./gradlew --no-daemon -p morse-farsi-32 :app:testDebugUnitTest
       - name: Compile 32-bit app sources without packaging an APK
         run: ./gradlew --no-daemon -p morse-farsi-32 :app:compileDebugKotlin :app:compileDebugJavaWithJavac
+
+# Revalidate ARMv7 model asset preparation after metadata correction.
