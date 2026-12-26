@@ -1,0 +1,80 @@
+name: Build 32-bit APK
+
+on:
+  push:
+    branches: [ feature/huawei-slimt-armv7 ]
+    paths:
+      - '.github/workflows/android-apk-32.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk-32:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout app project
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK, NDK, CMake and Ninja
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.0.13004108" "cmake;3.31.6"
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang
+
+      - name: Set up Rust for Android ARMv7
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add armv7-linux-androideabi
+          cargo install cargo-ndk --locked
+
+      - name: Fetch SlimT and its native submodules
+        run: git clone --depth 1 --recurse-submodules https://github.com/DavidVentura/slimt-sys.git /tmp/slimt-sys
+
+      - name: Build SlimT native library for armeabi-v7a
+        env:
+          SLIMT_SOURCE_DIR: /tmp/slimt-sys/vendor/slimt
+          CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+        run: |
+          test -f "$SLIMT_SOURCE_DIR/CMakeLists.txt"
+          cd morse-farsi-32/app/src/main/slimt
+          cargo ndk --target armeabi-v7a --platform 28 --output-dir "$GITHUB_WORKSPACE/morse-farsi-32/app/src/main/jniLibs" --link-libcxx-shared build --release
+          test -s "$GITHUB_WORKSPACE/morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libmorse_slimt.so"
+          test -s "$GITHUB_WORKSPACE/morse-farsi-32/app/src/main/jniLibs/armeabi-v7a/libc++_shared.so"
+
+      - name: Prepare offline Persian-English model assets
+        run: bash scripts/prepare-slimt-fa-en.sh
+
+      - name: Run 32-bit unit tests
+        run: ./gradlew --no-daemon -p morse-farsi-32 :app:testDebugUnitTest
+
+      - name: Build installable 32-bit debug APK
+        run: |
+          ./gradlew --no-daemon -p morse-farsi-32 :app:assembleDebug
+          APK="morse-farsi-32/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.morsefarsi32'"
+          unzip -l "$APK" | grep -F "lib/armeabi-v7a/libmorse_slimt.so"
+          unzip -l "$APK" | grep -F "assets/slimt-fa-en/model.faen.intgemm.alphas.bin"
+          sha256sum "$APK"
+
+      - name: Upload 32-bit APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: morse-farsi-32-debug-apk
+          path: morse-farsi-32/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
