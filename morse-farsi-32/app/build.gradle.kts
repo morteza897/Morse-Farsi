@@ -18,8 +18,10 @@ android {
 
     sourceSets.getByName("main") {
         manifest.srcFile("src/main/AndroidManifest.xml")
-        java.srcDirs("../../app/src/main/java", "src/main/java")
-        java.exclude("**/OfflineTranslationEngine.kt")
+        // Shared app sources are staged below with the 64-bit translation
+        // engine excluded. Android's Java exclude rules do not reliably
+        // exclude Kotlin files from the Kotlin compiler source roots.
+        java.srcDirs(layout.buildDirectory.dir("generated/shared32/java"), "src/main/java")
         res.srcDirs("../../app/src/main/res")
         assets.srcDirs("../../app/src/main/assets", "src/main/assets")
         jniLibs.srcDir("src/main/jniLibs")
@@ -33,6 +35,16 @@ android {
         jvmTarget = "17"
         freeCompilerArgs += "-Xskip-metadata-version-check"
     }
+}
+
+val stageSharedSources32 by tasks.registering(Sync::class) {
+    from("../../app/src/main/java")
+    exclude("**/OfflineTranslationEngine.kt")
+    into(layout.buildDirectory.dir("generated/shared32/java"))
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(stageSharedSources32)
 }
 
 dependencies {
