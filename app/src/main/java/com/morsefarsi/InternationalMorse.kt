@@ -1,6 +1,7 @@
 package com.morsefarsi
 
 /**
+ * Punctuation is intentionally excluded from the supported Morse alphabet.
  * International Morse Code (ITU-R M.1677-1) encoder.
  *
  * One space separates encoded characters; " / " separates input words.
