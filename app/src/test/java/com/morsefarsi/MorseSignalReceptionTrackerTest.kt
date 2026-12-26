@@ -56,8 +56,8 @@ class MorseSignalReceptionTrackerTest {
         tracker.update(true, 0)
         events += tracker.update(false, 180)
         events += tracker.update(false, 204)
-        events += tracker.update(false, 720)
-        events += tracker.update(false, 744)
+        events += tracker.update(false, 1440)
+        events += tracker.update(false, 1464)
         assertTrue(events.any { it.gap == MorseGapClassifier.Gap.LETTER })
         assertTrue(events.any { it.gap == MorseGapClassifier.Gap.WORD })
     }
