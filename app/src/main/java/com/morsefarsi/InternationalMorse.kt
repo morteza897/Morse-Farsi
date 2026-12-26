@@ -1,13 +1,11 @@
 package com.morsefarsi
 
 /**
- * Punctuation is intentionally excluded from the supported Morse alphabet.
  * International Morse Code (ITU-R M.1677-1) encoder.
  *
- * One space separates encoded characters; " / " separates input words.
- * Any run of whitespace is treated as one word boundary. Punctuation is
- * encoded like every other supported character and keeps its position.
- * Unsupported non-whitespace characters are omitted.
+ * Punctuation is intentionally excluded. One space separates encoded
+ * characters; " / " separates input words. Unsupported non-whitespace
+ * characters are omitted.
  */
 object InternationalMorse {
     private const val CHARACTER_SEPARATOR = " "
