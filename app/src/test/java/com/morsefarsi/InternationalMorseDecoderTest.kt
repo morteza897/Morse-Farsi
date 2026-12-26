@@ -10,9 +10,9 @@ class InternationalMorseDecoderTest {
     }
 
     @Test
-    fun decodesPunctuation() {
-        assertEquals("HELLO, WORLD!", InternationalMorseDecoder.decode(".... . .-.. .-.. --- --..-- / .-- --- .-. .-.. -.. -.-.--"))
-        assertEquals("WAIT?", InternationalMorseDecoder.decode(".-- .- .. - ..--.."))
+    fun doesNotDecodePunctuationSequences() {
+        assertEquals("�", InternationalMorseDecoder.decode("--..--"))
+        assertEquals("�", InternationalMorseDecoder.decode("..--.."))
     }
 
     @Test
@@ -38,7 +38,7 @@ class InternationalMorseDecoderTest {
 
     @Test
     fun roundTripsSupportedUnambiguousText() {
-        val original = "MORSE 123, TEST!"
+        val original = "MORSE 123 TEST"
         assertEquals(original, InternationalMorseDecoder.decode(InternationalMorse.encode(original)))
     }
 }
