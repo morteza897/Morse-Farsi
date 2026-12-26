@@ -67,9 +67,9 @@ class MainActivity : Activity() {
         private const val KEY_FLASH_UNIT_MS = "flash_unit_duration_ms"
         private const val KEY_FLASH_DOT_MS = "flash_dot_duration_ms"
         private const val KEY_FLASH_DASH_MS = "flash_dash_duration_ms"
-        private const val DEFAULT_FLASH_UNIT_MS = 180
-        private const val DEFAULT_FLASH_DOT_MS = 180
-        private const val DEFAULT_FLASH_DASH_MS = 540
+        private const val DEFAULT_FLASH_UNIT_MS = 250
+        private const val DEFAULT_FLASH_DOT_MS = 250
+        private const val DEFAULT_FLASH_DASH_MS = 750
         private const val MIN_FLASH_UNIT_MS = 50
         private const val MAX_FLASH_UNIT_MS = 1000
         private const val KEY_SOUND_FREQUENCY_HZ = "sound_frequency_hz"
@@ -1855,7 +1855,8 @@ class MainActivity : Activity() {
             var completed = false
             var failed = false
             try {
-                val sampleRate = 16000
+                // 48 kHz is better supported by Android audio paths and gives finer timing resolution.
+                val sampleRate = 48000
                 val frequencyHz = soundFrequencyHz
                 val volumePercent = soundVolumePercent
                 val amplitude = MorseSoundSettings.amplitude(volumePercent)
@@ -1878,7 +1879,8 @@ class MainActivity : Activity() {
                 }
                 track.play()
 
-                val chunkSize = 1024
+                // Write short 10 ms blocks to keep tone edges and timing consistent.
+                val chunkSize = sampleRate / 100
                 var pass = 0
                 do {
                     pass++
@@ -1894,9 +1896,18 @@ class MainActivity : Activity() {
                     var sampleOffset = 0
                     while (remainingSamples > 0 && isActive) {
                         val count = minOf(chunkSize, remainingSamples)
+                        val segmentTotalSamples = sampleRate * segment.durationMs / 1000
                         val samples = ShortArray(count) { sampleIndex ->
                             if (segment.toneOn) {
-                                (sin(2.0 * PI * frequencyHz * (sampleOffset + sampleIndex) / sampleRate) * amplitude)
+                                val position = sampleOffset + sampleIndex
+                                // A 5 ms fade-in/fade-out prevents clicks and makes tone boundaries cleaner.
+                                val rampSamples = (sampleRate * 5 / 1000).coerceAtLeast(1)
+                                val envelope = minOf(
+                                    1.0,
+                                    position.toDouble() / rampSamples,
+                                    (segmentTotalSamples - position - 1).toDouble() / rampSamples
+                                ).coerceAtLeast(0.0)
+                                (sin(2.0 * PI * frequencyHz * position / sampleRate) * amplitude * envelope)
                                     .toInt().toShort()
                             } else {
                                 0
