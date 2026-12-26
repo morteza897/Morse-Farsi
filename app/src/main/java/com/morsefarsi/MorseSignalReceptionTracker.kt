@@ -104,7 +104,7 @@ internal class MorseSignalReceptionTracker(
         if (measuredUnit !in 60.0..500.0) return
         if (measuredUnit < currentUnitMs * 0.55 || measuredUnit > currentUnitMs * 1.8) return
         val previous = estimatedUnitMs ?: currentUnitMs.toDouble()
-        estimatedUnitMs = (previous * 0.85 + measuredUnit * 0.15).coerceIn(60.0, 500.0)
+        estimatedUnitMs = (previous * 0.25 + measuredUnit * 0.75).coerceIn(60.0, 500.0)
     }
 
     private fun appendGapEvent(
