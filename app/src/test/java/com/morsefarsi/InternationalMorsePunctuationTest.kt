@@ -6,7 +6,7 @@ import org.junit.Test
 
 class InternationalMorsePunctuationTest {
     @Test
-    fun ignoresAsciiPunctuationWhenEncodingText() {
+    fun ignoresPunctuationWhenEncodingText() {
         assertEquals(".... . .-.. .-.. --- / .-- --- .-. .-.. -..", InternationalMorse.encode("HELLO, WORLD!"))
     }
 
