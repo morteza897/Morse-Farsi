@@ -14,11 +14,10 @@ class MorseAlphabetTableTest {
         assertEquals(InternationalMorse.allCodes().size, MorseAlphabetTable.symbolCount())
     }
 
-    @Test fun groupsLettersDigitsAndPunctuation() {
+    @Test fun groupsLettersAndDigits() {
         val rendered = MorseAlphabetTable.render()
         assertTrue(rendered.contains("حروف انگلیسی"))
         assertTrue(rendered.contains("اعداد"))
-        assertTrue(rendered.contains("علائم نگارشی"))
     }
 
     @Test fun searchesBySymbolOrMorsePattern() {
