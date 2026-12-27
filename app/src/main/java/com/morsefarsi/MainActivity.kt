@@ -1473,6 +1473,10 @@ class MainActivity : Activity() {
 
     private fun processCameraLightFrame(reader: ImageReader) {
         val image = try { reader.acquireLatestImage() } catch (_: Exception) { null } ?: return
+        // Camera2 timestamps are captured with the frame, unlike callback arrival
+        // time which can jitter when the camera thread is busy.
+        val frameTimestampMs = image.timestamp.takeIf { it > 0L }?.div(1_000_000L)
+            ?: SystemClock.elapsedRealtime()
         val brightness = try {
             val plane = image.planes.firstOrNull() ?: return
             val buffer = plane.buffer
@@ -1480,34 +1484,38 @@ class MainActivity : Activity() {
             val height = image.height
             val rowStride = plane.rowStride
             val pixelStride = plane.pixelStride
-            val left = width / 4
-            val right = width * 3 / 4
-            val top = height / 4
-            val bottom = height * 3 / 4
-            var total = 0L
-            var samples = 0
+
+            // The torch spot is normally centered. Averaging half of the whole
+            // image diluted the signal with the darker surroundings; sample a
+            // tighter central region and use its upper quartile instead.
+            val left = width / 3
+            val right = width * 2 / 3
+            val top = height / 3
+            val bottom = height * 2 / 3
+            val samples = ArrayList<Int>()
             var y = top
             while (y < bottom) {
                 var x = left
                 while (x < right) {
                     val index = y * rowStride + x * pixelStride
                     if (index >= 0 && index < buffer.limit()) {
-                        total += buffer.get(index).toInt() and 0xff
-                        samples++
+                        samples.add(buffer.get(index).toInt() and 0xff)
                     }
-                    x += 4
+                    x += 2
                 }
-                y += 4
+                y += 2
             }
-            if (samples == 0) return else (total / samples).toInt()
+            if (samples.isEmpty()) return else {
+                samples.sort()
+                samples[((samples.size - 1) * 3) / 4]
+            }
         } catch (_: Exception) {
             return
         } finally {
             image.close()
         }
         val lightOn = cameraLightDetector.update(brightness) ?: return
-        val nowMs = SystemClock.elapsedRealtime()
-        val receptionEvents = cameraReceptionTracker.update(lightOn, nowMs, flashUnitDurationMs)
+        val receptionEvents = cameraReceptionTracker.update(lightOn, frameTimestampMs, flashUnitDurationMs)
         val pulseSymbol = receptionEvents.firstOrNull { it.symbol != null }?.symbol
         val detectedGap = receptionEvents.lastOrNull { it.gap != null }?.gap
         receptionEvents.forEach { event ->
