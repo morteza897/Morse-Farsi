@@ -149,7 +149,7 @@ class MainActivity : Activity() {
     private var cameraLightDetector = CameraLightStateDetector()
     private val cameraPulseDetector = CameraPulseDetector()
     private val cameraGapDetector = CameraGapDetector()
-    private val cameraReceptionTracker = MorseSignalReceptionTracker()
+    private val cameraReceptionTracker = MorseSignalReceptionTracker(edgeDebounceMs = 45L)
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
