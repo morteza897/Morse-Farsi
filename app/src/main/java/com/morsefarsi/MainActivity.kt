@@ -201,7 +201,7 @@ class MainActivity : Activity() {
 
         val groups = listOf(
             Triple("⚡  تبدیل و ارسال", "ترجمه فارسی، ساخت کد مورس و پخش با صدا یا چراغ‌قوه", listOf(0, 1, 2)),
-            Triple("📡  دریافت مورس", "دریافت با میکروفون یا دوربین گوشی", listOf(3)),
+            Triple("📡  دریافت مورس", "دریافت با میکروفون گوشی", listOf(3)),
             Triple("🎓  آموزش مورس", "الفبا، راهنما و تمرین مرحله‌ای", listOf(4)),
             Triple("🗂  پیام‌های من", "تاریخچه و پیام‌های ذخیره‌شده روی گوشی", listOf(5))
         )
@@ -373,7 +373,6 @@ class MainActivity : Activity() {
         configureFlashSymbolDurations()
         configureSoundControls()
         configureAudioReceptionControls()
-        configureCameraReceptionControls()
         configureMessageHistory()
         configureMorseTrainingControls()
         configureMorseAlphabetTable()
@@ -501,14 +500,10 @@ class MainActivity : Activity() {
             appPreferences.edit().putInt(KEY_SOUND_VOLUME_PERCENT, value).apply()
         }
 
-        section("دریافت مورس", "حساسیت بیشتر، صداها یا نورهای ضعیف‌تری را تشخیص می‌دهد.")
+        section("دریافت مورس", "دریافت کد مورس از طریق میکروفون گوشی.")
         addSlider("حساسیت میکروفون", 1, 10, audioSensitivity) { value ->
             findViewById<SeekBar>(R.id.audioSensitivitySeekBar).progress = value - 1
             appPreferences.edit().putInt(KEY_AUDIO_SENSITIVITY, value).apply()
-        }
-        addSlider("حساسیت دوربین", 1, 10, cameraLightSensitivity) { value ->
-            findViewById<SeekBar>(R.id.cameraLightSensitivitySeekBar).progress = value - 1
-            appPreferences.edit().putInt(KEY_CAMERA_LIGHT_SENSITIVITY, value).apply()
         }
 
         section("حریم خصوصی", "ترجمه و تبدیل مورس به‌صورت آفلاین روی دستگاه انجام می‌شود. هیچ متن یا تنظیمی برای پردازش به سرور ارسال نمی‌شود.")
