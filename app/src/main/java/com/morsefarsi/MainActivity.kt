@@ -182,13 +182,12 @@ class MainActivity : Activity() {
 
         val sections = arrayOfNulls<LinearLayout>(sectionHeadings.size)
         for (sectionIndex in sectionHeadings.indices.reversed()) {
-            // Keep the original header (including homeStatus/settings) inside the first page.
-            // Otherwise it is discarded when the root content is rebuilt as navigation pages.
             val startIndex = if (sectionIndex == 0) 0 else starts[sectionIndex]
             val endIndex = if (sectionIndex == starts.lastIndex) content.childCount else starts[sectionIndex + 1]
             val section = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(0, dp(12), 0, dp(20))
             }
             repeat(endIndex - startIndex) {
                 val child = content.getChildAt(startIndex)
@@ -199,89 +198,238 @@ class MainActivity : Activity() {
             sections[sectionIndex] = section
         }
 
+        data class HomeGroup(val title: String, val description: String, val icon: String, val indices: List<Int>)
         val groups = listOf(
-            Triple("⚡  تبدیل و ارسال", "ترجمه فارسی، ساخت کد مورس و پخش با صدا یا چراغ‌قوه", listOf(0, 1, 2)),
-            Triple("📡  دریافت مورس", "دریافت با میکروفون گوشی", listOf(3)),
-            Triple("🎓  آموزش مورس", "الفبا، راهنما و تمرین مرحله‌ای", listOf(4)),
-            Triple("🗂  پیام‌های من", "تاریخچه و پیام‌های ذخیره‌شده روی گوشی", listOf(5))
+            HomeGroup("تبدیل و ارسال پیام", "ترجمه فارسی، ساخت مورس و ارسال با صدا یا فلش", "↗", listOf(0, 1, 2)),
+            HomeGroup("دریافت پیام", "شنیدن و تبدیل خودکار صدای مورس به متن", "⌁", listOf(3)),
+            HomeGroup("یادگیری مورس", "جدول الفبا، راهنما و تمرین تعاملی", "✦", listOf(4)),
+            HomeGroup("تاریخچه و ذخیره‌ها", "دسترسی به پیام‌های قبلی و موارد دلخواه", "◷", listOf(5))
         )
+
         val navigation = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            gravity = Gravity.CENTER
-            setPadding(0, dp(28), 0, dp(28))
+            setPadding(0, dp(12), 0, dp(24))
         }
-        val brand = TextView(this).apply {
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(4), dp(8), dp(4), dp(22))
+        }
+        val logo = TextView(this).apply {
+            text = "M"
+            textSize = 26f
+            gravity = Gravity.CENTER
+            setTextColor(0xff071b1a.toInt())
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            background = GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(0xff35c9b0.toInt())
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(54), dp(54))
+        }
+        val brandText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
+        brandText.addView(TextView(this).apply {
             text = "Morse Farsi"
-            textSize = 36f
-            setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
-            setTextColor(0xffeafff2.toInt())
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(12), dp(8), dp(8))
+            textSize = 21f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(0xfff4f7fa.toInt())
+        })
+        brandText.addView(TextView(this).apply {
+            text = "ارتباطی ساده با زبان مورس"
+            textSize = 12f
+            setTextColor(0xffa9b8c8.toInt())
+            setPadding(0, dp(3), 0, 0)
+        })
+        header.addView(logo)
+        header.addView(brandText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val settings = Button(this).apply {
+            text = "⚙"
+            textSize = 19f
+            isAllCaps = false
+            minWidth = dp(48)
+            minHeight = dp(48)
+            setPadding(0, 0, 0, 0)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(15).toFloat()
+                setColor(0xff1a2a3d.toInt())
+                setStroke(dp(1), 0xff2a3b50.toInt())
+            }
+            setOnClickListener { showSettingsDialog() }
+            contentDescription = "تنظیمات برنامه"
         }
-        val subtitle = TextView(this).apply {
-            text = "مترجم آفلاین به زبان مورس"
-            textSize = 14f
-            setTextColor(0xff91b9a1.toInt())
-            gravity = Gravity.CENTER
-            setPadding(dp(8), 0, dp(8), dp(28))
-        }
-        navigation.addView(brand)
-        navigation.addView(subtitle)
+        header.addView(settings)
+        navigation.addView(header)
 
-        val groupedSections = groups.map { group ->
-            LinearLayout(this).apply {
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(20), dp(22), dp(20), dp(22))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xff173b49.toInt(), 0xff14283b.toInt(), 0xff17263a.toInt())
+            ).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), 0xff315366.toInt())
+            }
+        }
+        hero.addView(TextView(this).apply {
+            text = "همه‌چیز برای\nیک ارتباط متفاوت"
+            textSize = 25f
+            setLineSpacing(dp(3).toFloat(), 1f)
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(0xfff4f7fa.toInt())
+        })
+        hero.addView(TextView(this).apply {
+            text = "متنت را بنویس، به مورس تبدیل کن و به‌آسانی بفرست."
+            textSize = 13f
+            setTextColor(0xffc2d2df.toInt())
+            setPadding(0, dp(10), 0, dp(14))
+        })
+        val offlineTag = TextView(this).apply {
+            text = "●  کاملاً آفلاین  ·  پردازش روی دستگاه"
+            textSize = 11f
+            setTextColor(0xff73e0c6.toInt())
+            background = GradientDrawable().apply {
+                cornerRadius = dp(30).toFloat()
+                setColor(0x2635c9b0)
+            }
+            setPadding(dp(12), dp(7), dp(12), dp(7))
+        }
+        hero.addView(offlineTag)
+        navigation.addView(hero)
+
+        navigation.addView(TextView(this).apply {
+            text = "چه کاری می‌خواهی انجام بدهی؟"
+            textSize = 17f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(0xfff4f7fa.toInt())
+            setPadding(dp(3), dp(26), dp(3), dp(10))
+        })
+
+        val pages = groups.map { group ->
+            val page = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 visibility = View.GONE
-                val back = Button(this@MainActivity).apply {
-                    text = "←  بازگشت به صفحه اصلی"
-                    isAllCaps = false
-                    setOnClickListener {
-                        this@apply.visibility = View.GONE
-                        navigation.visibility = View.VISIBLE
-                        scroll.smoothScrollTo(0, 0)
-                    }
+                setPadding(0, dp(8), 0, dp(20))
+            }
+            val back = Button(this).apply {
+                text = "→   صفحه اصلی"
+                isAllCaps = false
+                textSize = 14f
+                setTextColor(0xff35c9b0.toInt())
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(14).toFloat()
+                    setColor(0xff1a2a3d.toInt())
+                    setStroke(dp(1), 0xff2a3b50.toInt())
                 }
-                addView(back)
-                group.third.forEach { index ->
-                    sections[index]?.let { section ->
-                        (section.parent as? ViewGroup)?.removeView(section)
-                        addView(section)
-                    }
+                setOnClickListener {
+                    page.visibility = View.GONE
+                    navigation.visibility = View.VISIBLE
+                    scroll.smoothScrollTo(0, 0)
                 }
             }
-        }
-        groups.forEachIndexed { index, group ->
-            val button = Button(this).apply {
-                text = group.first
-                textSize = 17f
-                isAllCaps = false
-                gravity = Gravity.CENTER
-                setTextColor(0xffeafff2.toInt())
-                minHeight = dp(78)
-                setPadding(dp(16), dp(12), dp(16), dp(12))
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(20).toFloat()
-                    setColor(if (index == 0) 0xff123b2b.toInt() else 0xff101c18.toInt())
-                    setStroke(dp(1), if (index == 0) 0xff35e889.toInt() else 0xff294638.toInt())
+            page.addView(back, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
+            page.addView(TextView(this).apply {
+                text = group.title
+                textSize = 23f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTextColor(0xfff4f7fa.toInt())
+                setPadding(dp(2), dp(22), dp(2), dp(5))
+            })
+            page.addView(TextView(this).apply {
+                text = group.description
+                textSize = 13f
+                setTextColor(0xffa9b8c8.toInt())
+                setPadding(dp(2), 0, dp(2), dp(12))
+            })
+            group.indices.forEach { index ->
+                sections[index]?.let { section ->
+                    (section.parent as? ViewGroup)?.removeView(section)
+                    page.addView(section)
                 }
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(78)
-                ).apply { setMargins(dp(2), dp(7), dp(2), dp(7)) }
+            }
+            page
+        }
+
+        groups.forEachIndexed { index, group ->
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                isClickable = true
+                isFocusable = true
+                setPadding(dp(14), dp(15), dp(14), dp(15))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(19).toFloat()
+                    setColor(if (index == 0) 0xff173b3d.toInt() else 0xff131f30.toInt())
+                    setStroke(dp(1), if (index == 0) 0xff2d786f.toInt() else 0xff2a3b50.toInt())
+                }
                 setOnClickListener {
                     navigation.visibility = View.GONE
-                    groupedSections.forEachIndexed { pageIndex, page ->
+                    pages.forEachIndexed { pageIndex, page ->
                         page.visibility = if (pageIndex == index) View.VISIBLE else View.GONE
                     }
                     scroll.smoothScrollTo(0, 0)
                 }
             }
-            navigation.addView(button)
+            val icon = TextView(this).apply {
+                text = group.icon
+                textSize = 22f
+                gravity = Gravity.CENTER
+                setTextColor(if (index == 0) 0xff35c9b0.toInt() else 0xffb7c8d8.toInt())
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(14).toFloat()
+                    setColor(if (index == 0) 0x2635c9b0 else 0xff1d2b3d.toInt())
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            }
+            val copy = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), 0, 0, 0)
+            }
+            copy.addView(TextView(this).apply {
+                text = group.title
+                textSize = 15f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTextColor(0xfff4f7fa.toInt())
+            })
+            copy.addView(TextView(this).apply {
+                text = group.description
+                textSize = 11f
+                setTextColor(0xffa9b8c8.toInt())
+                setPadding(0, dp(5), 0, 0)
+            })
+            val arrow = TextView(this).apply {
+                text = "‹"
+                textSize = 27f
+                setTextColor(0xff35c9b0.toInt())
+            }
+            tile.addView(icon)
+            tile.addView(copy, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            tile.addView(arrow)
+            navigation.addView(tile, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(0, dp(6), 0, dp(6))
+            })
         }
+
+        val footer = TextView(this).apply {
+            text = "MORSE  ·  OFFLINE  ·  PRIVATE"
+            textSize = 10f
+            letterSpacing = 0.12f
+            gravity = Gravity.CENTER
+            setTextColor(0xff70869a.toInt())
+            setPadding(0, dp(24), 0, dp(8))
+        }
+        navigation.addView(footer)
         while (content.childCount > 0) content.removeViewAt(0)
         content.addView(navigation)
-        groupedSections.forEach { content.addView(it) }
+        pages.forEach { content.addView(it) }
     }
 
     private fun navigationVisibility(visible: Boolean) {
