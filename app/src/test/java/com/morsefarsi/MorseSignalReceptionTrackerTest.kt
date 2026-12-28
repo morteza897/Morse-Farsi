@@ -94,4 +94,35 @@ class MorseSignalReceptionTrackerTest {
         sample(true, 150, 150); sample(false, 150, 150)
         assertEquals("... --- ...", buffer.text())
     }
+    @Test
+    fun keepsLetterAndWordSeparatorsInReceivedStream() {
+        val tracker = MorseSignalReceptionTracker()
+        val buffer = MorseLiveBuffer()
+        var time = 0L
+
+        fun signal(on: Boolean, duration: Long) {
+            val end = time + duration
+            while (time < end) {
+                tracker.update(on, time, 180).forEach { event ->
+                    event.symbol?.let(buffer::append)
+                    event.gap?.let(buffer::markGap)
+                }
+                time = minOf(time + 12L, end)
+            }
+            tracker.update(on, time, 180).forEach { event ->
+                event.symbol?.let(buffer::append)
+                event.gap?.let(buffer::markGap)
+            }
+        }
+
+        signal(true, 180)
+        signal(false, 540)   // letter separator
+        signal(true, 540)
+        signal(false, 1260)  // word separator
+        signal(true, 180)
+        signal(false, 180)
+
+        assertEquals(". - / .", buffer.text())
+    }
+
 }
