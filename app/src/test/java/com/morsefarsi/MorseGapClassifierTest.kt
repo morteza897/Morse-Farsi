@@ -9,19 +9,19 @@ class MorseGapClassifierTest {
     fun doesNotClassifyAnIntraCharacterGapAsLetterOrWord() {
         assertNull(MorseGapClassifier.classify(0))
         assertNull(MorseGapClassifier.classify(179, 180))
-        assertNull(MorseGapClassifier.classify(539, 180))
+        assertNull(MorseGapClassifier.classify(359, 180))
     }
 
     @Test
-    fun classifiesThreeUnitsAsLetterGap() {
-        assertEquals(MorseGapClassifier.Gap.LETTER, MorseGapClassifier.classify(540, 180))
-        assertEquals(MorseGapClassifier.Gap.LETTER, MorseGapClassifier.classify(1259, 180))
+    fun detectsLetterGapBeforeFullThreeUnitsToAllowRealWorldTimingLoss() {
+        assertEquals(MorseGapClassifier.Gap.LETTER, MorseGapClassifier.classify(360, 180))
+        assertEquals(MorseGapClassifier.Gap.LETTER, MorseGapClassifier.classify(539, 180))
     }
 
     @Test
-    fun classifiesSevenUnitsAsWordGap() {
+    fun detectsWordGapBeforeFullSevenUnitsToAllowRealWorldTimingLoss() {
+        assertEquals(MorseGapClassifier.Gap.WORD, MorseGapClassifier.classify(900, 180))
         assertEquals(MorseGapClassifier.Gap.WORD, MorseGapClassifier.classify(1260, 180))
-        assertEquals(MorseGapClassifier.Gap.WORD, MorseGapClassifier.classify(1400, 180))
     }
 
     @Test
