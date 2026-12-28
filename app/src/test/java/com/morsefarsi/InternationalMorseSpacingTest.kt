@@ -28,13 +28,13 @@ class InternationalMorseSpacingTest {
     }
 
     @Test
-    fun ignoresPunctuationAdjacentToText() {
-        assertEquals(".- -...", InternationalMorse.encode("A,B!"))
+    fun encodesPunctuationAdjacentToText() {
+        assertEquals(".- --..-- -... -.-.--", InternationalMorse.encode("A,B!"))
     }
 
     @Test
-    fun ignoresPunctuationWithoutCreatingEmptyWords() {
-        assertEquals(".- / -...", InternationalMorse.encode("A , B"))
+    fun encodesPunctuationWithoutCreatingEmptyWords() {
+        assertEquals(".- --..-- -...", InternationalMorse.encode("A , B"))
     }
 
     @Test
