@@ -1,26 +1,30 @@
 package com.morsefarsi
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InternationalMorsePunctuationTest {
     @Test
-    fun ignoresPunctuationWhenEncodingText() {
-        assertEquals(".... . .-.. .-.. --- / .-- --- .-. .-.. -..", InternationalMorse.encode("HELLO, WORLD!"))
+    fun encodesStandardPunctuation() {
+        assertEquals(
+            ".-.-.- --..-- ..--.. .----. -.-.-- -..-. -.--.- .-... ---... -.-.-. -...- .-.-. -....- ..--.- .-..-. ...-..- .--.-.",
+            InternationalMorse.encode(".,?'!/( & :;=+-_\"$@".replace(" ", ""))
+        )
     }
 
     @Test
-    fun punctuationIsNotPartOfTheSupportedMorseAlphabet() {
-        val punctuation = setOf('.', ',', ':', '?', '\'', '!', '-', '/', '(', ')', '"',
-            '=', '+', '@', '&', '_', '$', ';')
-        punctuation.forEach { mark ->
-            assertFalse("Punctuation '$mark' must not be supported", InternationalMorse.supportedCharacters().contains(mark))
-        }
+    fun punctuationIsIncludedInSupportedCharacters() {
+        val punctuation = setOf('.', ',', '?', '\'', '!', '/', '(', ')', '&', ':', ';',
+            '=', '+', '-', '_', '"', '$', '@')
+        assertTrue(InternationalMorse.supportedCharacters().containsAll(punctuation))
     }
 
     @Test
-    fun ignoresTypographicPunctuationToo() {
-        assertEquals("", InternationalMorse.encode("。，？！：；’‘“”—／\\"))
+    fun normalizesTypographicPunctuation() {
+        assertEquals(
+            InternationalMorse.encode(".,?!:;"),
+            InternationalMorse.encode("。，？！：；")
+        )
     }
 }
