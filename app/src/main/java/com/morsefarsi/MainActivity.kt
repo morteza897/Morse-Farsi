@@ -67,9 +67,9 @@ class MainActivity : Activity() {
         private const val KEY_FLASH_UNIT_MS = "flash_unit_duration_ms"
         private const val KEY_FLASH_DOT_MS = "flash_dot_duration_ms"
         private const val KEY_FLASH_DASH_MS = "flash_dash_duration_ms"
-        private const val DEFAULT_FLASH_UNIT_MS = 250
-        private const val DEFAULT_FLASH_DOT_MS = 250
-        private const val DEFAULT_FLASH_DASH_MS = 750
+        private const val DEFAULT_FLASH_UNIT_MS = 600
+        private const val DEFAULT_FLASH_DOT_MS = 600
+        private const val DEFAULT_FLASH_DASH_MS = 1800
         private const val MIN_FLASH_UNIT_MS = 50
         private const val MAX_FLASH_UNIT_MS = 1000
         private const val KEY_SOUND_FREQUENCY_HZ = "sound_frequency_hz"
