@@ -994,6 +994,22 @@
             
         </LinearLayout>
 
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone">
+        <TextureView android:id="@+id/cameraReceptionPreview" android:layout_width="1dp" android:layout_height="1dp" />
+        <TextView android:id="@+id/cameraReceptionStatus" android:layout_width="1dp" android:layout_height="1dp" />
+        <Button android:id="@+id/startCameraReceptionButton" android:layout_width="1dp" android:layout_height="1dp" />
+        <Button android:id="@+id/stopCameraReceptionButton" android:layout_width="1dp" android:layout_height="1dp" />
+        <TextView android:id="@+id/cameraLightStatus" android:layout_width="1dp" android:layout_height="1dp" />
+        <TextView android:id="@+id/cameraMorseText" android:layout_width="1dp" android:layout_height="1dp" />
+        <TextView android:id="@+id/cameraDecodedText" android:layout_width="1dp" android:layout_height="1dp" />
+        <TextView android:id="@+id/cameraLiveResult" android:layout_width="1dp" android:layout_height="1dp" />
+        <TextView android:id="@+id/cameraLightSensitivityValue" android:layout_width="1dp" android:layout_height="1dp" />
+        <SeekBar android:id="@+id/cameraLightSensitivitySeekBar" android:layout_width="1dp" android:layout_height="1dp" />
+    </LinearLayout>
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
