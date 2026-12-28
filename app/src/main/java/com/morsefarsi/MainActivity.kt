@@ -890,7 +890,7 @@ class MainActivity : Activity() {
         fun showCard() {
             val card = MorseTraining.card(trainingIndex)
             lesson.text = MorseTraining.lesson(trainingIndex)
-            prompt.text = "این کد مورس مربوط به کدام حرف یا عدد است؟\\n\\n" + card.code
+            prompt.text = "این کد مورس مربوط به کدام حرف یا عدد است؟\n\n" + card.code
             progress.text = "تمرین " + (trainingIndex + 1) + " از " + MorseTraining.size()
             answer.text.clear()
             result.text = "پاسخت را وارد کن و دکمه بررسی را بزن."
@@ -1136,11 +1136,11 @@ class MainActivity : Activity() {
         messageHistoryView.text = if (entries.isEmpty()) {
             "هنوز پیامی در تاریخچه ثبت نشده است."
         } else {
-            entries.joinToString("\\n\\n") { entry ->
+            entries.joinToString("\n\n") { entry ->
                 val time = java.text.DateFormat.getDateTimeInstance(
                     java.text.DateFormat.SHORT, java.text.DateFormat.SHORT
                 ).format(java.util.Date(entry.timestampMs))
-                entry.direction + " • " + time + "\\n" + entry.text + "\\nمورس: " + entry.morse
+                entry.direction + " • " + time + "\n" + entry.text + "\nمورس: " + entry.morse
             }
         }
     }
@@ -1150,8 +1150,8 @@ class MainActivity : Activity() {
         favoritesView.text = if (entries.isEmpty()) {
             "هنوز پیامی به علاقه‌مندی‌ها اضافه نشده است."
         } else {
-            entries.joinToString("\\n\\n") { entry ->
-                entry.direction + " • " + entry.text + "\\nمورس: " + entry.morse
+            entries.joinToString("\n\n") { entry ->
+                entry.direction + " • " + entry.text + "\nمورس: " + entry.morse
             }
         }
     }
@@ -1711,8 +1711,8 @@ class MainActivity : Activity() {
             cameraLiveResult.text = CameraLiveReceptionResult.format(receivedMorse, decodedText)
             cameraLightStatus.text = buildString {
                 append("وضعیت نور: $lightLabel  •  روشنایی مرکز تصویر: $brightness از ۲۵۵")
-                if (pulseLabel != null) append("\\nآخرین علامت: $pulseLabel")
-                if (gapLabel != null) append("\\n$gapLabel")
+                if (pulseLabel != null) append("\nآخرین علامت: $pulseLabel")
+                if (gapLabel != null) append("\n$gapLabel")
             }
         }
     }
@@ -1916,7 +1916,7 @@ class MainActivity : Activity() {
                             liveDecodedText.text = if (decodedLiveText.isBlank()) {
                                 "هنوز حرف کاملی دریافت نشده است."
                             } else {
-                                "English: $decodedLiveText\\n\\nفارسی: در حال ترجمه آفلاین…"
+                                "English: $decodedLiveText\n\nفارسی: در حال ترجمه آفلاین…"
                             }
                             if (decodedLiveText.isNotBlank()) {
                                 val translationSource = decodedLiveText
@@ -1929,7 +1929,7 @@ class MainActivity : Activity() {
                                         )
                                         withContext(Dispatchers.Main) {
                                             if (latestAudioDecodedText == translationSource) {
-                                                liveDecodedText.text = "English: $translationSource\\n\\nفارسی: $persian"
+                                                liveDecodedText.text = "English: $translationSource\n\nفارسی: $persian"
                                             }
                                         }
                                     } catch (cancelled: CancellationException) {
@@ -1938,7 +1938,7 @@ class MainActivity : Activity() {
                                         withContext(Dispatchers.Main) {
                                             if (latestAudioDecodedText == translationSource) {
                                                 liveDecodedText.text =
-                                                    "English: $translationSource\\n\\nترجمه فارسی انجام نشد: ${error.message ?: "خطای نامشخص"}"
+                                                    "English: $translationSource\n\nترجمه فارسی انجام نشد: ${error.message ?: "خطای نامشخص"}"
                                             }
                                         }
                                     }
