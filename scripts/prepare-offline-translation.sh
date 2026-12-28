@@ -43,7 +43,7 @@ fetch_gzip() {
 }
 fetch_gzip "$EN_FA_BASE/lex.50.50.enfa.s2t.bin.gz" "$EN_FA_ASSETS/lex.50.50.enfa.s2t.bin"
 fetch_gzip "$EN_FA_BASE/model.enfa.intgemm.alphas.bin.gz" "$EN_FA_ASSETS/model.enfa.intgemm.alphas.bin"
-echo "456ad3952bcc59d208c76baba4dcef340ee4239416bd760d6fec27f9a16228f8  $ASSETS/en-fa/model.enfa.intgemm.alphas.bin" | sha256sum --check --status
+echo "456ad3952bcc59d208c76baba4dcef340ee4239416bd760d6fec27f9a16228f8  $EN_FA_ASSETS/model.enfa.intgemm.alphas.bin" | sha256sum --check --status
 fetch_gzip "$EN_FA_BASE/vocab.enfa.spm.gz" "$EN_FA_ASSETS/vocab.enfa.spm"
 
 echo "Offline translation engines and Persian↔English models are ready."
