@@ -3,9 +3,9 @@ package com.morsefarsi
 /**
  * International Morse Code (ITU-R M.1677-1) encoder.
  *
- * Punctuation is intentionally excluded. One space separates encoded
- * characters; " / " separates input words. Unsupported non-whitespace
- * characters are omitted.
+ * Encodes International Morse letters, digits and standard punctuation.
+ * One space separates encoded characters; " / " separates input words.
+ * Unsupported non-whitespace characters are omitted.
  */
 object InternationalMorse {
     private const val CHARACTER_SEPARATOR = " "
@@ -69,7 +69,8 @@ object InternationalMorse {
                     '！' -> '!'
                     '：' -> ':'
                     '；' -> ';'
-                    '／', '\\' -> '/'
+                    '／' -> '/'
+                    '！' -> '!'
                     else -> character
                 }
             )
