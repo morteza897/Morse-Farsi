@@ -15,6 +15,11 @@ import kotlinx.coroutines.withContext
 internal object OfflineTranslationEngine {
     private val mutex = Mutex()
     @Volatile private var initialized = false
+    @Volatile private var reverseInitialized = false
+
+    private val reverseExpectedHashes = mapOf(
+        "model.enfa.intgemm.alphas.bin" to "456ad3952bcc59d208c76baba4dcef340ee4239416bd760d6fec27f9a16228f8",
+    )
 
     private val expectedHashes = mapOf(
         "model.faen.intgemm.alphas.bin" to "aa326306c177e11129de5bfeba518abc499c0b6005492766748a9c9ea6f4c712",
@@ -64,18 +69,59 @@ internal object OfflineTranslationEngine {
         }
     }
 
-    private fun copyVerifiedAsset(context: Context, directory: File, name: String): File {
-        val expectedHash = checkNotNull(expectedHashes[name]) { "برای فایل مدل $name هش تعریف نشده است." }
+    suspend fun translateEnglishToPersian(context: Context, source: String): String = withContext(Dispatchers.IO) {
+        val text = source.trim()
+        require(text.isNotEmpty()) { "متنی برای ترجمه وارد نشده است." }
+        mutex.withLock {
+            if (!reverseInitialized) {
+                val app = context.applicationContext
+                val modelDir = File(app.noBackupFilesDir, "morse-farsi/slimt-en-fa")
+                if (!modelDir.exists() && !modelDir.mkdirs()) {
+                    error("فضای ذخیره‌سازی برای آماده‌سازی مدل کافی نیست.")
+                }
+                val model = copyVerifiedAsset(
+                    app, modelDir, "model.enfa.intgemm.alphas.bin", "en-fa",
+                    reverseExpectedHashes["model.enfa.intgemm.alphas.bin"]
+                )
+                val vocab = copyVerifiedAsset(app, modelDir, "vocab.enfa.spm", "en-fa", null)
+                val shortlist = copyVerifiedAsset(app, modelDir, "lex.50.50.enfa.s2t.bin", "en-fa", null)
+                val nativeReady = try {
+                    SlimtNative.nativeInitializeEnglishToPersian(model.absolutePath, vocab.absolutePath, shortlist.absolutePath)
+                } catch (error: LinkageError) {
+                    throw IllegalStateException("کتابخانهٔ ترجمهٔ معکوس ARMv7 بارگذاری نشد.", error)
+                }
+                check(nativeReady) { "راه‌اندازی موتور ترجمهٔ انگلیسی به فارسی انجام نشد." }
+                reverseInitialized = true
+            }
+            val result = try {
+                SlimtNative.nativeTranslateEnglishToPersian(text)?.trim()
+            } catch (error: LinkageError) {
+                throw IllegalStateException("ارتباط با موتور ترجمهٔ معکوس ARMv7 قطع شد.", error)
+            }
+            check(!result.isNullOrEmpty()) { "موتور آفلاین ترجمهٔ فارسی پاسخی تولید نکرد." }
+            result
+        }
+    }
+
+    private fun copyVerifiedAsset(
+        context: Context,
+        directory: File,
+        name: String,
+        assetFolder: String = "slimt-fa-en",
+        expectedHash: String? = expectedHashes[name]
+    ): File {
         val target = File(directory, name)
         if (target.isFile && sha256(target) == expectedHash) return target
 
         val temporary = File(directory, "$name.tmp")
         try {
-            context.assets.open("slimt-fa-en/$name").use { input ->
+            context.assets.open("$assetFolder/$name").use { input ->
                 temporary.outputStream().buffered().use { output -> input.copyTo(output) }
             }
             check(temporary.isFile && temporary.length() > 0L) { "فایل مدل $name خالی است." }
-            check(sha256(temporary) == expectedHash) { "فایل مدل $name سالم نیست؛ هش SHA-256 مطابقت ندارد." }
+            if (expectedHash != null) {
+                check(sha256(temporary) == expectedHash) { "فایل مدل $name سالم نیست؛ هش SHA-256 مطابقت ندارد." }
+            }
             if (target.exists() && !target.delete()) error("جایگزینی فایل مدل ممکن نشد: $name")
             check(temporary.renameTo(target)) { "ذخیره فایل مدل ممکن نشد: $name" }
             return target
