@@ -1,0 +1,1 @@
+Trigger the ARMv7 APK workflow after adding its definition to the default branch.
