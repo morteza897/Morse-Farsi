@@ -34,3 +34,22 @@ fetch_model "model.faen.intgemm.alphas.bin" "model.faen.intgemm.alphas.bin" "171
 # Validate gzip integrity and non-empty extracted output instead of stale hard-coded sizes.
 fetch_model "lex.50.50.faen.s2t.bin" "lex.50.50.faen.s2t.bin"
 fetch_model "vocab.faen.spm" "vocab.faen.spm"
+
+
+# Separate Mozilla Firefox English -> Persian model, used by the receive screen.
+EN_FA_DEST="morse-farsi-32/app/src/main/assets/en-fa"
+EN_FA_BASE="https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/en-fa/h1-2025_c_TYU1BOTByxOnnkAunO7g/exported"
+mkdir -p "$EN_FA_DEST"
+fetch_reverse_model() {
+  local name="$1"
+  curl --fail --location --retry 3 --silent --show-error "$EN_FA_BASE/$name.gz" -o "$EN_FA_DEST/$name.gz"
+  gzip --test "$EN_FA_DEST/$name.gz"
+  gzip --decompress --force "$EN_FA_DEST/$name.gz"
+  test -s "$EN_FA_DEST/$name"
+  rm -f "$EN_FA_DEST/$name.gz"
+  sha256sum "$EN_FA_DEST/$name"
+}
+fetch_reverse_model "lex.50.50.enfa.s2t.bin"
+fetch_reverse_model "model.enfa.intgemm.alphas.bin"
+echo "456ad3952bcc59d208c76baba4dcef340ee4239416bd760d6fec27f9a16228f8  $EN_FA_DEST/model.enfa.intgemm.alphas.bin" | sha256sum --check
+fetch_reverse_model "vocab.enfa.spm"
