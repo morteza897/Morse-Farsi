@@ -6,24 +6,24 @@ import org.junit.Test
 
 class CameraGapDetectorTest {
     @Test
-    fun detectsLetterGapAfterThreeUnitsOfDarkness() {
+    fun detectsLetterGapAfterTwoUnitsOfDarknessWithTimingTolerance() {
         val detector = CameraGapDetector()
         assertNull(detector.update(false, 0L, 180))
         assertNull(detector.update(true, 100L, 180))
         assertNull(detector.update(false, 280L, 180))
-        assertNull(detector.update(false, 819L, 180))
-        assertEquals(MorseGapClassifier.Gap.LETTER, detector.update(false, 820L, 180))
+        assertNull(detector.update(false, 639L, 180))
+        assertEquals(MorseGapClassifier.Gap.LETTER, detector.update(false, 640L, 180))
     }
 
     @Test
-    fun detectsWordGapAfterSevenUnitsOfDarkness() {
+    fun detectsWordGapAndDoesNotEmitItTwice() {
         val detector = CameraGapDetector()
         detector.update(false, 0L)
         detector.update(true, 100L)
         detector.update(false, 280L)
-        assertEquals(MorseGapClassifier.Gap.LETTER, detector.update(false, 820L))
-        assertEquals(MorseGapClassifier.Gap.WORD, detector.update(false, 1540L))
-        assertNull(detector.update(false, 1600L))
+        assertEquals(MorseGapClassifier.Gap.LETTER, detector.update(false, 640L))
+        assertEquals(MorseGapClassifier.Gap.WORD, detector.update(false, 1180L))
+        assertNull(detector.update(false, 1540L))
     }
 
     @Test
@@ -35,8 +35,8 @@ class CameraGapDetectorTest {
         assertNull(detector.update(false, 600L))
         assertNull(detector.update(true, 610L))
         assertNull(detector.update(false, 700L))
-        assertNull(detector.update(false, 1239L))
-        assertEquals(MorseGapClassifier.Gap.LETTER, detector.update(false, 1240L))
+        assertNull(detector.update(false, 1059L))
+        assertEquals(MorseGapClassifier.Gap.LETTER, detector.update(false, 1060L))
     }
 
     @Test
