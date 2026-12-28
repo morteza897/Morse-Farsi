@@ -119,6 +119,7 @@ class MainActivity : Activity() {
     private lateinit var transmissionStatus: TextView
     private lateinit var autoRepeatCheckBox: CheckBox
     private var audioReceptionJob: Job? = null
+    @Volatile private var latestAudioDecodedText = ""
     @Volatile private var activeAudioRecorder: AudioRecord? = null
     private lateinit var audioReceptionStatus: TextView
     private lateinit var audioReceptionLevel: TextView
@@ -1847,6 +1848,8 @@ class MainActivity : Activity() {
                 val samples = ShortArray(256)
                 val liveMorseBuffer = MorseLiveBuffer()
                 var lastSavedAudioText = ""
+                var audioTranslationJob: Job? = null
+                latestAudioDecodedText = ""
                 withContext(Dispatchers.Main) {
                     liveMorseText.text = "در انتظار دریافت کد مورس…"
                     liveDecodedText.text = "در انتظار دریافت مورس…"
@@ -1859,6 +1862,8 @@ class MainActivity : Activity() {
                     if (audioReceptionClearRequested) {
                         audioReceptionClearRequested = false
                         liveMorseBuffer.clear()
+                        audioTranslationJob?.cancel()
+                        latestAudioDecodedText = ""
                         receptionTracker.reset()
                         lastSymbolLabel = ""
                         lastGapLabel = ""
@@ -1905,7 +1910,41 @@ class MainActivity : Activity() {
                         audioReceptionLevel.text = "سطح صدای ورودی: $levelPercent٪"
                         liveMorseText.text = liveMorseBuffer.text().ifEmpty { "در انتظار دریافت کد مورس…" }
                         val decodedLiveText = MorseReceptionDecoder.decodeCompleted(liveMorseBuffer.text())
-                        liveDecodedText.text = decodedLiveText.ifEmpty { "هنوز حرف کاملی دریافت نشده است." }
+                        if (decodedLiveText != latestAudioDecodedText) {
+                            latestAudioDecodedText = decodedLiveText
+                            audioTranslationJob?.cancel()
+                            liveDecodedText.text = if (decodedLiveText.isBlank()) {
+                                "هنوز حرف کاملی دریافت نشده است."
+                            } else {
+                                "English: $decodedLiveText\\n\\nفارسی: در حال ترجمه آفلاین…"
+                            }
+                            if (decodedLiveText.isNotBlank()) {
+                                val translationSource = decodedLiveText
+                                audioTranslationJob = launch {
+                                    try {
+                                        // Wait for a short pause so a complete word or message is translated once.
+                                        delay(1200)
+                                        val persian = OfflineTranslationEngine.translateEnglishToPersian(
+                                            applicationContext, translationSource
+                                        )
+                                        withContext(Dispatchers.Main) {
+                                            if (latestAudioDecodedText == translationSource) {
+                                                liveDecodedText.text = "English: $translationSource\\n\\nفارسی: $persian"
+                                            }
+                                        }
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (error: Exception) {
+                                        withContext(Dispatchers.Main) {
+                                            if (latestAudioDecodedText == translationSource) {
+                                                liveDecodedText.text =
+                                                    "English: $translationSource\\n\\nترجمه فارسی انجام نشد: ${error.message ?: "خطای نامشخص"}"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         if (decodedLiveText.isNotBlank() && decodedLiveText != lastSavedAudioText) {
                             addMessageToHistory("دریافتی", decodedLiveText, liveMorseBuffer.text())
                             lastSavedAudioText = decodedLiveText
@@ -1949,7 +1988,7 @@ class MainActivity : Activity() {
         audioReceptionClearRequested = true
         if (::liveMorseText.isInitialized) {
             liveMorseText.text = "کد مورس دریافتی اینجا به‌صورت زنده نمایش داده می‌شود."
-            liveDecodedText.text = "متن انگلیسی پس از کامل‌شدن هر حرف نمایش داده می‌شود."
+            liveDecodedText.text = "متن انگلیسی دریافتی و ترجمه آفلاین فارسی اینجا نمایش داده می‌شوند."
             audioReceptionLevel.text = "سطح صدای ورودی: ۰٪"
             audioReceptionStatus.text = if (audioReceptionJob?.isActive == true) {
                 "در حال پاک‌کردن نتایج؛ دریافت ادامه دارد…"
