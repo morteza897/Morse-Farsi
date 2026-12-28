@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Unified dark navy + teal palette matching the home screen. -->
     <color name="mf_background">#070D0A</color>
-    <color name="mf_surface">#101A14</color>
-    <color name="mf_surface_elevated">#17251C</color>
-    <color name="mf_surface_input">#0B140F</color>
-    <color name="mf_primary">#35E889</color>
-    <color name="mf_primary_pressed">#20C875</color>
-    <color name="mf_on_primary">#04150B</color>
-    <color name="mf_text_primary">#F0FFF5</color>
-    <color name="mf_text_secondary">#B1CDBA</color>
-    <color name="mf_text_muted">#789382</color>
-    <color name="mf_outline">#294638</color>
+    <color name="mf_surface">#14263A</color>
+    <color name="mf_surface_elevated">#1A3446</color>
+    <color name="mf_surface_input">#0B1915</color>
+    <color name="mf_primary">#35C9B0</color>
+    <color name="mf_primary_pressed">#25A994</color>
+    <color name="mf_on_primary">#071B1A</color>
+    <color name="mf_text_primary">#F4F7FA</color>
+    <color name="mf_text_secondary">#A9B8C8</color>
+    <color name="mf_text_muted">#70869A</color>
+    <color name="mf_outline">#2A3B50</color>
     <color name="mf_error">#FF7D86</color>
-    <color name="mf_success">#55E6A0</color>
+    <color name="mf_success">#73E0C6</color>
 </resources>
