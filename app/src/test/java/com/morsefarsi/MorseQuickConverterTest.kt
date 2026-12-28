@@ -17,12 +17,12 @@ class MorseQuickConverterTest {
     }
 
     @Test
-    fun ignoresPunctuationAndNormalizesCase() {
+    fun encodesPunctuationAndNormalizesCase() {
         val result = MorseQuickConverter.convert("Hello!")
 
-        assertEquals(".... . .-.. .-.. ---", result.morse)
-        assertEquals(5, result.supportedCharacters)
-        assertEquals(1, result.ignoredCharacters)
+        assertEquals(".... . .-.. .-.. --- -.-.--", result.morse)
+        assertEquals(6, result.supportedCharacters)
+        assertEquals(0, result.ignoredCharacters)
     }
 
     @Test
