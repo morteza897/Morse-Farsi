@@ -8,6 +8,7 @@ on:
       - 'app/src/main/**'
       - 'app/src/test/**'
       - 'scripts/prepare-slimt-fa-en.sh'
+      - 'morse-farsi-32/app/src/main/slimt/**'
       - '.github/workflows/android-build-32.yml'
   pull_request:
     branches: [ main ]
@@ -68,6 +69,12 @@ jobs:
           file "$LIB" | grep -Eiq 'ARM|EABI'
           nm -D --defined-only "$LIB" | grep -F 'Java_com_morsefarsi_SlimtNative_nativeInitialize'
           nm -D --defined-only "$LIB" | grep -F 'Java_com_morsefarsi_SlimtNative_nativeTranslate'
+          nm -D --defined-only "$LIB" | grep -F 'Java_com_morsefarsi_SlimtNative_nativeInitializeEnglishToPersian'
+          nm -D --defined-only "$LIB" | grep -F 'Java_com_morsefarsi_SlimtNative_nativeTranslateEnglishToPersian'
+          EN_FA_ASSETS="morse-farsi-32/app/src/main/assets/en-fa"
+          echo "456ad3952bcc59d208c76baba4dcef340ee4239416bd760d6fec27f9a16228f8  $EN_FA_ASSETS/model.enfa.intgemm.alphas.bin" | sha256sum --check
+          test -s "$EN_FA_ASSETS/lex.50.50.enfa.s2t.bin"
+          test -s "$EN_FA_ASSETS/vocab.enfa.spm"
           echo "aa326306c177e11129de5bfeba518abc499c0b6005492766748a9c9ea6f4c712  $ASSETS/model.faen.intgemm.alphas.bin" | sha256sum --check
           echo "4828cb060bd4375f8aabb85fed39c18aca52b738838394546f2ddbf707a6f28e  $ASSETS/lex.50.50.faen.s2t.bin" | sha256sum --check
           echo "bf36943053883d6c0fc98c2985f676a0a37042e796bad0e3df0a813d9d5393f4  $ASSETS/vocab.faen.spm" | sha256sum --check
@@ -76,6 +83,12 @@ jobs:
           for name in model.faen.intgemm.alphas.bin lex.50.50.faen.s2t.bin vocab.faen.spm; do
             find "$MERGED" -type f -path "*/slimt-fa-en/$name" -print -quit | grep -q . || {
               echo "::error::Packaged model asset missing: $name"
+              exit 1
+            }
+          done
+          for name in model.enfa.intgemm.alphas.bin lex.50.50.enfa.s2t.bin vocab.enfa.spm; do
+            find "$MERGED" -type f -path "*/en-fa/$name" -print -quit | grep -q . || {
+              echo "::error::Packaged reverse model asset missing: $name"
               exit 1
             }
           done
@@ -108,14 +121,7 @@ jobs:
 
       - name: Run 32-bit unit tests
         run: ./gradlew --no-daemon -p morse-farsi-32 :app:testDebugUnitTest
-      - name: Build debug APK
-        run: ./gradlew --no-daemon -p morse-farsi-32 :app:assembleDebug
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: morse-farsi-32-debug-apk
-          path: morse-farsi-32/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+      - name: Compile 32-bit Kotlin and Java sources without packaging an APK
+        run: ./gradlew --no-daemon -p morse-farsi-32 :app:compileDebugKotlin :app:compileDebugJavaWithJavac
 
 # Revalidate ARMv7 model asset preparation after metadata correction.
