@@ -198,12 +198,33 @@ class MainActivity : Activity() {
             sections[sectionIndex] = section
         }
 
+        // The separate English shortcut is redundant: the main input accepts Persian and English.
+        sections[1]?.visibility = View.GONE
+
+        // Keep transmission controls simple on the main screen; advanced tuning remains in Settings.
+        sections[2]?.let { sendSection ->
+            listOf(
+                R.id.autoRepeatCheckBox,
+                R.id.flashSpeedValue, R.id.flashSpeedSeekBar,
+                R.id.flashDotValue, R.id.flashDotSeekBar,
+                R.id.flashDashValue, R.id.flashDashSeekBar,
+                R.id.soundFrequencyValue, R.id.soundFrequencySeekBar,
+                R.id.soundVolumeValue, R.id.soundVolumeSeekBar
+            ).forEach { id -> sendSection.findViewById<View>(id)?.visibility = View.GONE }
+        }
+        // Reception needs only start/stop and the live decoded result; hide technical tuning.
+        sections[3]?.let { receiveSection ->
+            listOf(R.id.audioSensitivityValue, R.id.audioSensitivitySeekBar, R.id.audioReceptionLevel)
+                .forEach { id -> receiveSection.findViewById<View>(id)?.visibility = View.GONE }
+        }
+
         data class HomeGroup(val title: String, val description: String, val icon: String, val indices: List<Int>)
         val groups = listOf(
-            HomeGroup("تبدیل و ارسال پیام", "ترجمه فارسی، ساخت مورس و ارسال با صدا یا فلش", "↗", listOf(0, 1, 2)),
-            HomeGroup("دریافت پیام", "شنیدن و تبدیل خودکار صدای مورس به متن", "⌁", listOf(3)),
-            HomeGroup("یادگیری مورس", "جدول الفبا، راهنما و تمرین تعاملی", "✦", listOf(4)),
-            HomeGroup("تاریخچه و ذخیره‌ها", "دسترسی به پیام‌های قبلی و موارد دلخواه", "◷", listOf(5))
+            HomeGroup("نوشتن و تبدیل پیام", "فارسی یا انگلیسی را در همان کادر بنویس و مورس بساز", "✎", listOf(0, 1)),
+            HomeGroup("ارسال پیام", "ارسال ساده با فلش دوربین یا صدای بوق", "↗", listOf(2)),
+            HomeGroup("دریافت پیام", "با میکروفون گوش بده و متن را ببین", "⌁", listOf(3)),
+            HomeGroup("یادگیری مورس", "جدول الفبا و تمرین تعاملی", "✦", listOf(4)),
+            HomeGroup("تاریخچه و ذخیره‌ها", "پیام‌های قبلی و موارد دلخواه", "◷", listOf(5))
         )
 
         val navigation = LinearLayout(this).apply {
