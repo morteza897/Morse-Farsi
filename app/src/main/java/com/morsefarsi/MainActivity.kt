@@ -1816,6 +1816,7 @@ class MainActivity : Activity() {
 
     private fun startAudioReception() {
         if (audioReceptionJob?.isActive == true) return
+        var audioTranslationJob: Job? = null
         audioReceptionJob = CoroutineScope(Dispatchers.IO).launch {
             var recorder: AudioRecord? = null
             var failed = false
@@ -1848,7 +1849,6 @@ class MainActivity : Activity() {
                 val samples = ShortArray(256)
                 val liveMorseBuffer = MorseLiveBuffer()
                 var lastSavedAudioText = ""
-                var audioTranslationJob: Job? = null
                 latestAudioDecodedText = ""
                 withContext(Dispatchers.Main) {
                     liveMorseText.text = "در انتظار دریافت کد مورس…"
