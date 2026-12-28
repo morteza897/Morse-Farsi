@@ -10,9 +10,9 @@ class InternationalMorseDecoderTest {
     }
 
     @Test
-    fun doesNotDecodePunctuationSequences() {
-        assertEquals("�", InternationalMorseDecoder.decode("--..--"))
-        assertEquals("�", InternationalMorseDecoder.decode("..--.."))
+    fun decodesStandardPunctuation() {
+        assertEquals(".,?!", InternationalMorseDecoder.decode(".-.-.- --..-- ..--.. -.-.--"))
+        assertEquals(":", InternationalMorseDecoder.decode("---..."))
     }
 
     @Test
