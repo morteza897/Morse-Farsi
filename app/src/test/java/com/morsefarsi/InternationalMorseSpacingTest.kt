@@ -34,7 +34,7 @@ class InternationalMorseSpacingTest {
 
     @Test
     fun encodesPunctuationWithoutCreatingEmptyWords() {
-        assertEquals(".- --..-- -...", InternationalMorse.encode("A , B"))
+        assertEquals(".- / --..-- / -...", InternationalMorse.encode("A , B"))
     }
 
     @Test
