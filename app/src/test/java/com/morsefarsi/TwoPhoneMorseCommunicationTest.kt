@@ -21,9 +21,8 @@ class TwoPhoneMorseCommunicationTest {
     }
 
     @Test
-    fun senderAndCameraReceiverIgnorePunctuation() {
-        assertTwoPhoneRoundTrip("OK")
-        assertEquals("--- -.-", InternationalMorse.encode("O,K!"))
+    fun senderAndCameraReceiverExchangePunctuation() {
+        assertTwoPhoneRoundTrip("OK,!")
     }
 
     private fun assertTwoPhoneRoundTrip(message: String) {
@@ -35,7 +34,6 @@ class TwoPhoneMorseCommunicationTest {
         val unitMs = MorseSoundPattern.DEFAULT_UNIT_MS
         var timestampMs = 0L
 
-        // Both receivers begin in darkness before the first transmitted pulse.
         pulseDetector.update(false, timestampMs, unitMs)
         gapDetector.update(false, timestampMs, unitMs)
 
@@ -52,13 +50,18 @@ class TwoPhoneMorseCommunicationTest {
             }
         }
 
-        // A final standard letter gap completes the last character for decoding.
         timestampMs += unitMs * 3L
         gapDetector.update(false, timestampMs, unitMs)?.let(receiverBuffer::markGap)
 
-        assertEquals("The received Morse must match the sender's encoded message. expected=[$expectedMorse], actual=[${receiverBuffer.text()}]",
-            expectedMorse, receiverBuffer.text().trimEnd())
-        assertEquals("The receiving phone must decode the original message",
-            message, MorseReceptionDecoder.decodeCompleted(receiverBuffer.text()))
+        assertEquals(
+            "The received Morse must match the sender's encoded message",
+            expectedMorse,
+            receiverBuffer.text().trimEnd()
+        )
+        assertEquals(
+            "The receiving phone must decode the original message",
+            message,
+            MorseReceptionDecoder.decodeCompleted(receiverBuffer.text())
+        )
     }
 }
