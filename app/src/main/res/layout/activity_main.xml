@@ -687,7 +687,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/mf_space_lg"
-                android:text="متن انگلیسی دریافتی"
+                android:text="متن انگلیسی و ترجمه فارسی"
                 android:textColor="@color/mf_text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -700,11 +700,11 @@
                 android:background="@drawable/bg_input_field"
                 android:fontFamily="sans-serif"
                 android:padding="14dp"
-                android:text="متن انگلیسی پس از کامل‌شدن هر حرف نمایش داده می‌شود."
+                android:text="متن انگلیسی دریافتی و ترجمه آفلاین فارسی اینجا نمایش داده می‌شوند."
                 android:textColor="@color/mf_text_primary"
                 android:textDirection="ltr"
                 android:textSize="18sp"
-                android:contentDescription="متن انگلیسی رمزگشایی‌شده از صدای مورس دریافتی" />
+                android:contentDescription="متن انگلیسی رمزگشایی‌شده و ترجمه فارسی آن از صدای مورس دریافتی" />
 
             <TextView
                 android:id="@+id/audioReceptionLevel"
