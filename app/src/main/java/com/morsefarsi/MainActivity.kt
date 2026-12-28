@@ -1920,7 +1920,7 @@ class MainActivity : Activity() {
                             }
                             if (decodedLiveText.isNotBlank()) {
                                 val translationSource = decodedLiveText
-                                audioTranslationJob = launch {
+                                audioTranslationJob = CoroutineScope(Dispatchers.IO).launch {
                                     try {
                                         // Wait for a short pause so a complete word or message is translated once.
                                         delay(1200)
@@ -1969,6 +1969,7 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "دریافت صدا آغاز نشد؛ دسترسی میکروفون و سخت‌افزار را بررسی کنید.", Toast.LENGTH_LONG).show()
                 }
             } finally {
+                audioTranslationJob?.cancel()
                 try {
                     if (recorder?.recordingState == AudioRecord.RECORDSTATE_RECORDING) recorder.stop()
                 } catch (_: Exception) { }
