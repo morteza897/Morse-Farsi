@@ -1,8 +1,10 @@
 package com.morsefarsi
 
 /**
- * Detects standard Morse spacing after a tone pulse.
- * A letter boundary is 3 units and a word boundary is 7 units.
+ * Detects Morse separators using the midpoint between adjacent standard gaps.
+ * Intra-character gaps are 1 unit, letter gaps 3 units, and word gaps 7 units.
+ * The midpoint thresholds (2 and 5 units) tolerate timing loss from camera frames
+ * and microphone buffering without confusing a normal 1-unit element gap.
  */
 internal object MorseGapClassifier {
     enum class Gap { LETTER, WORD }
@@ -10,8 +12,8 @@ internal object MorseGapClassifier {
     fun classify(durationMs: Int, unitMs: Int = MorseSoundPattern.DEFAULT_UNIT_MS): Gap? {
         if (durationMs < 0 || unitMs !in 1..1000) return null
         return when {
-            durationMs >= unitMs * 7 -> Gap.WORD
-            durationMs >= unitMs * 3 -> Gap.LETTER
+            durationMs >= unitMs * 5 -> Gap.WORD
+            durationMs >= unitMs * 2 -> Gap.LETTER
             else -> null
         }
     }
