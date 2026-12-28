@@ -2,10 +2,7 @@ package com.morsefarsi
 
 /**
  * International Morse Code (ITU-R M.1677-1) encoder.
- *
- * Encodes International Morse letters, digits and standard punctuation.
- * One space separates encoded characters; " / " separates input words.
- * Unsupported non-whitespace characters are omitted.
+ * Letters, digits and standard punctuation are supported.
  */
 object InternationalMorse {
     private const val CHARACTER_SEPARATOR = " "
@@ -30,108 +27,41 @@ object InternationalMorse {
         '"' to ".-..-.", '$' to "...-..-", '@' to ".--.-."
     )
 
-    /** Encodes text while preserving normalized character and word spacing. */
     fun encode(text: String): String {
         val encodedWords = mutableListOf<String>()
         val currentWord = mutableListOf<String>()
-
         fun finishWord() {
             if (currentWord.isNotEmpty()) {
                 encodedWords += currentWord.joinToString(CHARACTER_SEPARATOR)
                 currentWord.clear()
             }
         }
-
         for (character in normalize(text)) {
-            if (character.isWhitespace()) {
-                finishWord()
-            } else {
-                codes[character]?.let(currentWord::add)
-            }
+            if (character.isWhitespace()) finishWord()
+            else codes[character]?.let(currentWord::add)
         }
         finishWord()
-
         return encodedWords.joinToString(WORD_SEPARATOR)
     }
 
-    /** Exposes a read-only snapshot for validation and future receive/decode features. */
     fun supportedCharacters(): Set<Char> = codes.keys.toSet()
-
-    /** Internal immutable-by-copy view used by the reverse decoder. */
     internal fun allCodes(): Map<Char, String> = codes.toMap()
 
     private fun normalize(text: String): String = buildString(text.length) {
         for (character in text.uppercase()) {
-            append(
-                when (character) {
-                    '’', '‘', '＇' -> '\''
-                    '“', '”', '＂' -> '"'
-                    '–', '—', '−' -> '-'
-                    '。' -> '.'
-                    '，' -> ','
-                    '？' -> '?'
-                    '！' -> '!'
-                    '：' -> ':'
-                    '；' -> ';'
-                    '／' -> '/'
-                    else -> character
-                }
-            )
-        }
-    }
-}
- to "...-..-", '@' to ".--.-.",
-
-    )
-
-    /** Encodes text while preserving normalized character and word spacing. */
-    fun encode(text: String): String {
-        val encodedWords = mutableListOf<String>()
-        val currentWord = mutableListOf<String>()
-
-        fun finishWord() {
-            if (currentWord.isNotEmpty()) {
-                encodedWords += currentWord.joinToString(CHARACTER_SEPARATOR)
-                currentWord.clear()
-            }
-        }
-
-        for (character in normalize(text)) {
-            if (character.isWhitespace()) {
-                finishWord()
-            } else {
-                codes[character]?.let(currentWord::add)
-            }
-        }
-        finishWord()
-
-        return encodedWords.joinToString(WORD_SEPARATOR)
-    }
-
-    /** Exposes a read-only snapshot for validation and future receive/decode features. */
-    fun supportedCharacters(): Set<Char> = codes.keys.toSet()
-
-    /** Internal immutable-by-copy view used by the reverse decoder. */
-    internal fun allCodes(): Map<Char, String> = codes.toMap()
-
-    private fun normalize(text: String): String = buildString(text.length) {
-        for (character in text.uppercase()) {
-            append(
-                when (character) {
-                    '’', '‘', '＇' -> '\''
-                    '“', '”', '＂' -> '"'
-                    '–', '—', '−' -> '-'
-                    '。' -> '.'
-                    '，' -> ','
-                    '？' -> '?'
-                    '！' -> '!'
-                    '：' -> ':'
-                    '；' -> ';'
-                    '／' -> '/'
-                    '！' -> '!'
-                    else -> character
-                }
-            )
+            append(when (character) {
+                '’', '‘', '＇' -> '\''
+                '“', '”', '＂' -> '"'
+                '–', '—', '−' -> '-'
+                '。' -> '.'
+                '，' -> ','
+                '？' -> '?'
+                '！' -> '!'
+                '：' -> ':'
+                '；' -> ';'
+                '／' -> '/'
+                else -> character
+            })
         }
     }
 }
