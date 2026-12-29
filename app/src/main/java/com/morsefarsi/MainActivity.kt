@@ -120,6 +120,7 @@ class MainActivity : Activity() {
     private lateinit var autoRepeatCheckBox: CheckBox
     private var audioReceptionJob: Job? = null
     @Volatile private var latestAudioDecodedText = ""
+    @Volatile private var pendingAudioTranslationText = ""
     @Volatile private var activeAudioRecorder: AudioRecord? = null
     private lateinit var audioReceptionStatus: TextView
     private lateinit var audioReceptionLevel: TextView
@@ -1863,6 +1864,7 @@ class MainActivity : Activity() {
                         audioReceptionClearRequested = false
                         liveMorseBuffer.clear()
                         audioTranslationJob?.cancel()
+                        pendingAudioTranslationText = ""
                         latestAudioDecodedText = ""
                         receptionTracker.reset()
                         lastSymbolLabel = ""
@@ -1919,26 +1921,37 @@ class MainActivity : Activity() {
                                 "English: $decodedLiveText\n\nفارسی: در حال ترجمه آفلاین…"
                             }
                             if (decodedLiveText.isNotBlank()) {
-                                val translationSource = decodedLiveText
-                                audioTranslationJob = CoroutineScope(Dispatchers.IO).launch {
-                                    try {
-                                        // Wait for a short pause so a complete word or message is translated once.
-                                        delay(1200)
-                                        val persian = OfflineTranslationEngine.translateEnglishToPersian(
-                                            applicationContext, translationSource
-                                        )
-                                        withContext(Dispatchers.Main) {
-                                            if (latestAudioDecodedText == translationSource) {
-                                                liveDecodedText.text = "English: $translationSource\n\nفارسی: $persian"
+                                // Keep one debounce worker alive while letters arrive. Updating the
+                                // decoded text must not cancel the pending Persian translation.
+                                pendingAudioTranslationText = decodedLiveText
+                                if (audioTranslationJob?.isActive != true) {
+                                    audioTranslationJob = CoroutineScope(Dispatchers.IO).launch {
+                                        try {
+                                            while (isActive) {
+                                                val translationSource = pendingAudioTranslationText
+                                                delay(1200)
+                                                if (translationSource != pendingAudioTranslationText) continue
+                                                val persian = OfflineTranslationEngine.translateEnglishToPersian(
+                                                    applicationContext, translationSource
+                                                )
+                                                if (translationSource == pendingAudioTranslationText) {
+                                                    withContext(Dispatchers.Main) {
+                                                        if (latestAudioDecodedText == translationSource) {
+                                                            liveDecodedText.text = "English: $translationSource\\n\\nفارسی: $persian"
+                                                        }
+                                                    }
+                                                    break
+                                                }
                                             }
-                                        }
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (error: Exception) {
-                                        withContext(Dispatchers.Main) {
-                                            if (latestAudioDecodedText == translationSource) {
-                                                liveDecodedText.text =
-                                                    "English: $translationSource\n\nترجمه فارسی انجام نشد: ${error.message ?: "خطای نامشخص"}"
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (error: Exception) {
+                                            val translationSource = pendingAudioTranslationText
+                                            withContext(Dispatchers.Main) {
+                                                if (latestAudioDecodedText == translationSource) {
+                                                    liveDecodedText.text =
+                                                        "English: $translationSource\\n\\nترجمه فارسی انجام نشد: ${error.message ?: "خطای نامشخص"}"
+                                                }
                                             }
                                         }
                                     }
